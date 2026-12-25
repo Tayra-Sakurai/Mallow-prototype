@@ -9,4 +9,11 @@
     <File Path=".editorconfig" />
     <File Path="nuget.config" />
   </Folder>
+  <Project Path="Hane/Hane.csproj" Id="5cbe5c93-1062-44fe-a5e8-eabc48961868" />
+  <Project Path="Mallow/Mallow.csproj" Id="bec3af89-1c3f-421b-b472-35d373ec05d3">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+    <Deploy />
+  </Project>
 </Solution>
