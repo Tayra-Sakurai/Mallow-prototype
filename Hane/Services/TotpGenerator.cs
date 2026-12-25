@@ -1,4 +1,7 @@
-﻿using Hane.Constants;
+﻿// SPDX-FileCopyrighText: 2026 Tayra Sakurai
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+using Hane.Constants;
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
@@ -6,9 +9,9 @@ using System.Text;
 
 namespace Hane.Services
 {
-    public class TotpGenerator : ITotpGenerator
+    public static class TotpGenerator
     {
-        public uint GenerateTotp(byte[] key, int length, AlgoName algo)
+        public static uint GenerateTotp(byte[] key, int length, AlgoName algo)
         {
             HMAC hmac;
 
@@ -36,6 +39,16 @@ namespace Hane.Services
             uint comp2 = 0x7Fu;
             uint val = pValue & comp2;
             return val % Constants.Constants.Pow10Numbers[length];
+        }
+
+        public static uint GenerateTotpWithProtectedKey(byte[] protectedKey, int length, AlgoName algo)
+        {
+            byte[] decryptedKey = ProtectedData.Unprotect(
+                protectedKey,
+                Constants.Constants.AppEntropy,
+                DataProtectionScope.CurrentUser);
+
+            return GenerateTotp(decryptedKey, length, algo);
         }
     }
 }
