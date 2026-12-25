@@ -1,0 +1,18 @@
+name: Add accessibility label to an issue about accessibility problem.
+on:
+  issues:
+    types:
+      - opened
+
+permissions:
+  issues: write
+
+jobs:
+  add-label:
+    name: Add label to issue
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Add label
+        if: ${{ contains(github.event.issue.body, '\n- [x] Yes,') }}
+        run: gh issue edit "${{ github.event.issue.number }}" --add-label "accessibility"
