@@ -40,9 +40,13 @@ namespace Hane.ViewModels
             try
             {
                 long unixCounter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
+
                 while (await timer.WaitForNextTickAsync(cancellationToken))
                 {
                     long newUnixCounter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
+
+                    TimeElapsed = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() % 30000L / 1000d;
+                    TimeText = DateTimeOffset.Now.ToString("G");
 
                     if (unixCounter == newUnixCounter)
                         continue;
@@ -66,6 +70,12 @@ namespace Hane.ViewModels
         [NotifyCanExecuteChangedFor(nameof(CopyToClipboardCommand))]
         [NotifyCanExecuteChangedFor(nameof(RequestImageCommand))]
         public partial HashingDataViewModel? SelectedData { get; set; }
+
+        [ObservableProperty]
+        public partial double TimeElapsed { get; set; }
+
+        [ObservableProperty]
+        public partial string TimeText { get; set; } = string.Empty;
 
         public ObservableCollection<HashingDataViewModel> HashingData { get; } = [];
 

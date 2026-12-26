@@ -13,11 +13,13 @@
             <DataTemplate
                 x:DataType="viewmodels:HashingDataViewModel"
                 x:Key="TotpTemplate">
-                <Border Padding="12">
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    Padding="12">
                     <StackPanel Spacing="12">
                         <TextBlock
                             HorizontalAlignment="Left"
-                            Style="{ThemeResource BodyLargeStrongTextBlockStyle}"
+                            Style="{ThemeResource SubtitleTextBlockStyle}"
                             Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                             Text="{x:Bind Totp, Mode=OneWay}" />
                         <StackPanel
@@ -38,14 +40,43 @@
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Style="{ThemeResource TitleTextBlockStyle}" x:Uid="MainTitle" />
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock
+            Grid.ColumnSpan="2"
+            Style="{ThemeResource TitleTextBlockStyle}"
+            x:Uid="MainTitle" />
+
+        <TextBlock
+            Style="{ThemeResource CaptionTextBlockStyle}"
+            Grid.Row="1"
+            HorizontalAlignment="Stretch"
+            HorizontalTextAlignment="Right"
+            VerticalAlignment="Center"
+            Text="{x:Bind viewModel.TimeText, Mode=OneWay}" />
+
+        <ProgressRing
+            Grid.Row="1"
+            Grid.Column="1"
+            IsIndeterminate="False"
+            Background="{ThemeResource ProgressBarBackgroundThemeBrush}"
+            Width="30"
+            Height="30"
+            Value="{x:Bind viewModel.TimeElapsed, Mode=OneWay}"
+            Minimum="0"
+            Maximum="30" />
 
         <ListView
-            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            Grid.Row="2"
             ItemsSource="{x:Bind viewModel.HashingData}"
             SelectedItem="{x:Bind viewModel.SelectedData, Mode=TwoWay}"
             ItemTemplate="{StaticResource TotpTemplate}">
@@ -57,7 +88,8 @@
         </ListView>
 
         <CommandBar
-            Grid.Row="2">
+            Grid.ColumnSpan="2"
+            Grid.Row="3">
             <AppBarButton
                 x:Uid="SyncBtn"
                 Icon="Sync"
