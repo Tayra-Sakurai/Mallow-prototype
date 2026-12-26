@@ -16,6 +16,9 @@
     <Nullable>enable</Nullable>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
   </PropertyGroup>
+  <ItemGroup>
+    <None Remove="AdditionDialog.xaml" />
+  </ItemGroup>
 
   <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
@@ -78,6 +81,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Hane\Hane.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Update="AdditionDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
 
   <!--

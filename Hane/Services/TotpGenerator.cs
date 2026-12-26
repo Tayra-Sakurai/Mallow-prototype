@@ -4,6 +4,7 @@
 using Hane.Constants;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,31 +14,35 @@ namespace Hane.Services
     {
         public static uint GenerateTotp(byte[] key, int length, AlgoName algo)
         {
-            HMAC hmac;
-
-            hmac = algo switch
-            {
-                AlgoName.SHA1 => new HMACSHA1(key),
-                AlgoName.SHA256 => new HMACSHA256(key),
-                AlgoName.SHA512 => new HMACSHA512(key),
-                _ => throw new InvalidOperationException("Specify the algorithm."),
-            };
-
-            long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
             byte[] tBytes = BitConverter.GetBytes(time);
 
-            byte[] bytes = hmac.ComputeHash(tBytes);
+            byte[] bytes = algo switch
+            {
+                AlgoName.SHA1 => HMACSHA1.HashData(key, tBytes),
+                AlgoName.SHA256 => HMACSHA256.HashData(key, tBytes),
+                AlgoName.SHA512 => HMACSHA512.HashData(key, tBytes),
+                _ => throw new InvalidOperationException("Invalid algorithm."),
+            };
+
             return Truncate(bytes, length);
         }
 
         private static uint Truncate(byte[] mac, int length)
         {
+            Debug.WriteLine(mac.Length);
             byte lastByte = mac[^1];
-            byte comp = Convert.ToByte(0x0F);
+            Debug.WriteLine(lastByte.ToString("X4"));
+            byte comp = Convert.ToByte(0x000F);
+            Debug.WriteLine(comp.ToString("X4"));
             int offset = lastByte & comp;
+            Debug.WriteLine(offset);
             uint pValue = BitConverter.ToUInt32(mac, offset);
-            uint comp2 = 0x7Fu;
+            Debug.WriteLine(pValue.ToString("X8"));
+            uint comp2 = 0x7FFFFFFFu;
             uint val = pValue & comp2;
+            Debug.WriteLine(val.ToString("X8"));
+            Debug.WriteLine(val);
             return val % Constants.Constants.Pow10Numbers[length];
         }
 

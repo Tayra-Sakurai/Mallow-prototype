@@ -6,7 +6,81 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Mallow"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewmodels="using:Hane.ViewModels"
     mc:Ignorable="d">
     <Grid RowSpacing="20" Padding="24,16">
+        <Grid.Resources>
+            <DataTemplate
+                x:DataType="viewmodels:HashingDataViewModel"
+                x:Key="TotpTemplate">
+                <Border Padding="12">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            HorizontalAlignment="Left"
+                            Style="{ThemeResource BodyLargeStrongTextBlockStyle}"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Text="{x:Bind Totp, Mode=OneWay}" />
+                        <StackPanel
+                            HorizontalAlignment="Left"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <TextBlock
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Name}" />
+                            <TextBlock
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Issuer}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+        </Grid.Resources>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Style="{ThemeResource TitleTextBlockStyle}" x:Uid="MainTitle" />
+
+        <ListView
+            Grid.Row="1"
+            ItemsSource="{x:Bind viewModel.HashingData}"
+            SelectedItem="{x:Bind viewModel.SelectedData, Mode=TwoWay}"
+            ItemTemplate="{StaticResource TotpTemplate}">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+            </ListView.ItemContainerStyle>
+        </ListView>
+
+        <CommandBar
+            Grid.Row="2">
+            <AppBarButton
+                x:Uid="SyncBtn"
+                Icon="Sync"
+                Command="{x:Bind viewModel.LoadCommand}" />
+            <AppBarButton
+                x:Uid="CopyBtn"
+                Icon="Copy"
+                Command="{x:Bind viewModel.CopyToClipboardCommand}" />
+            <AppBarButton
+                x:Uid="AddBtn"
+                Icon="Add"
+                Command="{x:Bind viewModel.AddCommand}" />
+            <AppBarButton
+                x:Uid="AddFromQRBtn"
+                Command="{x:Bind viewModel.AddFromFileCommand}">
+                <AppBarButton.Icon>
+                    <FontIcon Glyph="&#xED14;" />
+                </AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarButton
+                x:Uid="RemoveBtn"
+                Icon="Delete"
+                Command="{x:Bind viewModel.RemoveCommand}" />
+        </CommandBar>
     </Grid>
 </Page>

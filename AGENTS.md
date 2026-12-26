@@ -9,6 +9,7 @@
 ## Commands
 - Restore: `dotnet restore Mallow.slnx`
 - Build: `dotnet build Mallow -c Debug -p:Platform=x64`
+- Test: `dotnet test Mallow.Test -c Debug -p:Platform=x64`
 - Format check: `dotnet format Mallow.slnx --verify-no-changes`
 
 ## WinUI & XAML Guidelines

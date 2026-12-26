@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Mallow.Test (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Mallow.Test (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

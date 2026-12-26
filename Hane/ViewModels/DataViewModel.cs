@@ -7,10 +7,12 @@ using CommunityToolkit.Mvvm.Messaging;
 using Hane.Contexts;
 using Hane.Messages;
 using Hane.Models;
+using Hane.Services;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Hane.ViewModels
@@ -57,5 +59,42 @@ namespace Hane.ViewModels
         }
 
         bool CanSave() => !HasErrors;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ParseOtpUriStringCommand))]
+        public partial string OtpUriString { get; set; } = string.Empty;
+
+        [RelayCommand(CanExecute = nameof(CanParseUri))]
+        void ParseOtpUriString()
+        {
+            if (string.IsNullOrWhiteSpace(OtpUriString))
+                return;
+
+            Uri otpUri = new(OtpUriString);
+            RawHashingData raw = OtpUriParser.ParseUri(otpUri);
+
+            InitializeFromRawData(raw);
+        }
+
+        public void InitializeFromRawData(RawHashingData raw)
+        {
+            byte[] protectedSecretKey = ProtectedData.Protect(
+                raw.SecretKey,
+                Constants.Constants.AppEntropy,
+                DataProtectionScope.CurrentUser);
+
+            hashingData = new()
+            {
+                Algorithm = raw.AlgoName,
+                Name = raw.Label,
+                Issuer = raw.Issuer,
+                TotpLength = raw.Digits,
+                SecretKeyEncrypted = protectedSecretKey,
+            };
+
+            OnPropertyChanged(nameof(Name));
+        }
+
+        bool CanParseUri() => !string.IsNullOrWhiteSpace(OtpUriString);
     }
 }

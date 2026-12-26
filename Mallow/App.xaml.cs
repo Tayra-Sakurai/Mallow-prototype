@@ -1,6 +1,13 @@
 ﻿// SPDX-FileCopyrighText: 2026 Tayra Sakurai
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using CommunityToolkit.Mvvm.DependencyInjection;
+using Hane.Contexts;
+using Hane.Services;
+using Hane.ViewModels;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -9,6 +16,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
+using Microsoft.Windows.Storage;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.Foundation;
@@ -24,7 +32,7 @@ namespace Mallow
     /// </summary>
     public partial class App : Application
     {
-        private Window? _window;
+        public Window? Window { get; private set; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -33,16 +41,45 @@ namespace Mallow
         public App()
         {
             InitializeComponent();
+
+            Ioc.Default.ConfigureServices(GetService());
         }
 
         /// <summary>
         /// Invoked when the application is launched.
         /// </summary>
         /// <param name="args">Details about the launch request and process.</param>
-        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            _window = new MainWindow();
-            _window.Activate();
+            using (HaneContext haneContext = await Ioc.Default.GetRequiredService<IDbContextFactory<HaneContext>>().CreateDbContextAsync())
+            {
+                await haneContext.Database.MigrateAsync();
+            }
+
+            Window = new MainWindow();
+            Window.Activate();
         }
+
+        private static IServiceProvider GetService()
+        {
+            ServiceCollection services = new();
+            ApplicationData applicationData = ApplicationData.GetDefault();
+
+            services.AddDbContextFactory<HaneContext>(
+                optionsBuilder =>
+                    optionsBuilder.UseSqlite($"Data Source={System.IO.Path.Combine(applicationData.LocalFolder.Path, "Hane.sqlite3")}"));
+
+            DispatcherQueue dispatcherQueue = DispatcherQueue.GetForCurrentThread() ?? throw new InvalidOperationException("The initiation must be conducted on the UI thread.");
+
+            services.AddSingleton<IDispatcherService>(_ => new WindowsDispatcherService(dispatcherQueue));
+            services.AddSingleton<ICodeReaderService, ZXingCodeReaderService>();
+
+            services.AddTransient<HomeViewModel>();
+            services.AddTransient<DataViewModel>();
+
+            return services.BuildServiceProvider();
+        }
+
+        public new static App Current => (App)Application.Current;
     }
 }
