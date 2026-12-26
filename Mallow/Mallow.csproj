@@ -109,5 +109,9 @@
     <RepositoryUrl>https://github.com/Tayra-Sakurai/Mallow-prototype</RepositoryUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
+    <DefaultLanguage>ja-JP</DefaultLanguage>
+    <PackageCertificateThumbprint>3F605D6FB237B9F33F4BECEC497DCAF33EFF6FE3</PackageCertificateThumbprint>
+    <PackageCertificateKeyFile>Mallow_TemporaryKey.pfx</PackageCertificateKeyFile>
+    <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
   </PropertyGroup>
 </Project>

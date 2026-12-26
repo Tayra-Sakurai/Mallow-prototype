@@ -1,0 +1,80 @@
+name: Release the App
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag
+        type: string
+        required: true
+
+  push:
+    tags:
+      - v*.*.*
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the App
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PROJECT_PATH: Mallow\Mallow.csproj
+      PFX_PATH: Mallow\Mallow_TemporaryKey.pfx
+      PFX_FILE: Mallow\TemporaryKey.pfx
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+
+      - name: Check the directory tree
+        run: tree /f
+
+      - name: Build the App package
+        uses: Tayra-Sakurai/gh-action-build-winui@v2
+        with:
+          dotnet-version: 11.0.x
+          target-name: $env:PROJECT_PATH
+          pfx-cert: ${{ secrets.WINUI_PFX_CERT }}
+          pfx-path: $env:PFX_PATH
+          pfx-file: $env:PFX_FILE
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: Mallow/Packages/**
+          name: Packages
+
+  release:
+    name: Make a release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      discussions: write
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v8
+        with:
+          path: AppPackages/
+
+      - name: Make a release
+        uses: softprops/action-gh-release@v3
+        if: ${{ github.ref_name == 'tag' }}
+        with:
+          generate_release_notes: true
+          draft: true
+          files: |
+            AppPackages/**
+
+      - name: Make a Release
+        uses: softprops/action-gh-release@v3
+        if: ${{ github.ref_name != 'tag' }}
+        with:
+          generate_release_notes: true
+          draft: true
+          files: |
+            AppPackages/**
+          tag_name: ${{ inputs.tag }}
