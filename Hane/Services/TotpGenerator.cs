@@ -17,6 +17,9 @@ namespace Hane.Services
             long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
             byte[] tBytes = BitConverter.GetBytes(time);
 
+            if (BitConverter.IsLittleEndian)
+                Array.Reverse(tBytes);
+
             byte[] bytes = algo switch
             {
                 AlgoName.SHA1 => HMACSHA1.HashData(key, tBytes),
@@ -30,19 +33,12 @@ namespace Hane.Services
 
         private static uint Truncate(byte[] mac, int length)
         {
-            Debug.WriteLine(mac.Length);
             byte lastByte = mac[^1];
-            Debug.WriteLine(lastByte.ToString("X4"));
             byte comp = Convert.ToByte(0x000F);
-            Debug.WriteLine(comp.ToString("X4"));
             int offset = lastByte & comp;
-            Debug.WriteLine(offset);
             uint pValue = BitConverter.ToUInt32(mac, offset);
-            Debug.WriteLine(pValue.ToString("X8"));
             uint comp2 = 0x7FFFFFFFu;
             uint val = pValue & comp2;
-            Debug.WriteLine(val.ToString("X8"));
-            Debug.WriteLine(val);
             return val % Constants.Constants.Pow10Numbers[length];
         }
 
