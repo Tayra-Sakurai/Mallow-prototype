@@ -24,7 +24,7 @@ jobs:
     env:
       PROJECT_PATH: Mallow\Mallow.csproj
       PFX_PATH: Mallow\Mallow_TemporaryKey.pfx
-      PFX_FILE: Mallow\TemporaryKey.pfx
+      PFX_FILE: Mallow_TemporaryKey.pfx
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v7
