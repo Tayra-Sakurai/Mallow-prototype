@@ -36,7 +36,14 @@ namespace Hane.Services
             byte lastByte = mac[^1];
             byte comp = Convert.ToByte(0x000F);
             int offset = lastByte & comp;
-            uint pValue = BitConverter.ToUInt32(mac, offset);
+
+            byte[] fourBytes = mac[offset..(offset + 4)];
+
+            if (BitConverter.IsLittleEndian)
+                Array.Reverse(fourBytes);
+
+            uint pValue = BitConverter.ToUInt32(fourBytes, 0);
+
             uint comp2 = 0x7FFFFFFFu;
             uint val = pValue & comp2;
             return val % Constants.Constants.Pow10Numbers[length];
