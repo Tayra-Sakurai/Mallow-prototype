@@ -64,6 +64,7 @@ namespace Hane.ViewModels
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
         [NotifyCanExecuteChangedFor(nameof(CopyToClipboardCommand))]
+        [NotifyCanExecuteChangedFor(nameof(RequestImageCommand))]
         public partial HashingDataViewModel? SelectedData { get; set; }
 
         public ObservableCollection<HashingDataViewModel> HashingData { get; } = [];
@@ -125,6 +126,15 @@ namespace Hane.ViewModels
             RawHashingData raw = OtpUriParser.ParseUri(uri);
 
             WeakReferenceMessenger.Default.Send(new ItemAddingMessage(raw));
+        }
+
+        [RelayCommand(CanExecute = nameof(CanRemoveOrCopy))]
+        private void RequestImage()
+        {
+            if (SelectedData is null)
+                return;
+
+            WeakReferenceMessenger.Default.Send(new ImageDialogRequestedMessage(SelectedData.Entity));
         }
 
         public async void Receive(ItemAddedMessage message)

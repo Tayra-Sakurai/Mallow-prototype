@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="AdditionDialog.xaml" />
+    <None Remove="QrCodeDialog.xaml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -83,6 +84,11 @@
     <ProjectReference Include="..\Hane\Hane.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Page Update="QrCodeDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+  <ItemGroup>
     <Page Update="AdditionDialog.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -103,7 +109,7 @@
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
-    <Version>1.0.0-alpha.1</Version>
+    <Version>1.0.0-alpha.2</Version>
     <Authors>Tayra Sakurai</Authors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/Tayra-Sakurai/Mallow-prototype</RepositoryUrl>
@@ -113,5 +119,7 @@
     <PackageCertificateThumbprint>3F605D6FB237B9F33F4BECEC497DCAF33EFF6FE3</PackageCertificateThumbprint>
     <PackageCertificateKeyFile>Mallow_TemporaryKey.pfx</PackageCertificateKeyFile>
     <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
+    <AssemblyVersion>1.0.0.1</AssemblyVersion>
+    <FileVersion>1.0.0.1</FileVersion>
   </PropertyGroup>
 </Project>

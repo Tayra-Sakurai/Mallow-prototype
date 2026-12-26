@@ -21,6 +21,7 @@ using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
+using ZXing.Rendering;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -73,9 +74,11 @@ namespace Mallow
 
             services.AddSingleton<IDispatcherService>(_ => new WindowsDispatcherService(dispatcherQueue));
             services.AddSingleton<ICodeReaderService, ZXingCodeReaderService>();
+            services.AddSingleton<IQrGenerationService<PixelData>, PixelDataQrCodeService>();
 
             services.AddTransient<HomeViewModel>();
             services.AddTransient<DataViewModel>();
+            services.AddTransient<CodeViewModel>();
 
             return services.BuildServiceProvider();
         }

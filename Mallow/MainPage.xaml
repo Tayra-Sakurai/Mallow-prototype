@@ -81,6 +81,13 @@
                 x:Uid="RemoveBtn"
                 Icon="Delete"
                 Command="{x:Bind viewModel.RemoveCommand}" />
+            <AppBarButton
+                x:Uid="OpenButton"
+                Command="{x:Bind viewModel.RequestImageCommand}">
+                <AppBarButton.Icon>
+                    <FontIcon Glyph="&#xE8A7;" />
+                </AppBarButton.Icon>
+            </AppBarButton>
         </CommandBar>
     </Grid>
 </Page>

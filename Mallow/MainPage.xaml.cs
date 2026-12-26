@@ -19,7 +19,7 @@ namespace Mallow
     /// The main content page displayed inside the application window.
     /// Add your UI logic, event handlers, and data binding here.
     /// </summary>
-    public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ClipboardRequestedMessage>
+    public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ClipboardRequestedMessage>, IRecipient<ImageDialogRequestedMessage>
     {
         private HomeViewModel? viewModel;
 
@@ -82,6 +82,16 @@ namespace Mallow
             DataPackage dataPackage = new();
             dataPackage.SetText(message.Value);
             Clipboard.SetContent(dataPackage);
+        }
+
+        public async void Receive(ImageDialogRequestedMessage message)
+        {
+            QrCodeDialog dialog = new(message.Value)
+            {
+                XamlRoot = XamlRoot,
+            };
+
+            await dialog.ShowAsync();
         }
     }
 }
