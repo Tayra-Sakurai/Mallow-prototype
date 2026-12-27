@@ -10,7 +10,7 @@ namespace Mallow
     public static class Program
     {
         [STAThread]
-        static async Task Main(string[] args)
+        static void Main(string[] args)
         {
             WinRT.ComWrappersSupport.InitializeComWrappers();
 
@@ -19,7 +19,7 @@ namespace Mallow
 
             if (!mainInstance.IsCurrent)
             {
-                await mainInstance.RedirectActivationToAsync(activationArguments);
+                mainInstance.RedirectActivationToAsync(activationArguments).GetAwaiter().GetResult();
                 return;
             }
 

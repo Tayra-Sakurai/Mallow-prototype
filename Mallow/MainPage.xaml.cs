@@ -19,7 +19,7 @@ namespace Mallow
     /// The main content page displayed inside the application window.
     /// Add your UI logic, event handlers, and data binding here.
     /// </summary>
-    public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ClipboardRequestedMessage>, IRecipient<ImageDialogRequestedMessage>
+    public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ImageDialogRequestedMessage>
     {
         private HomeViewModel? viewModel;
         private ContentDialog? contentDialog;
@@ -128,13 +128,6 @@ namespace Mallow
             contentDialog?.Closing += ContentDialog_Closing;
             if (contentDialog is not null)
                 await contentDialog.ShowAsync();
-        }
-
-        public void Receive(ClipboardRequestedMessage message)
-        {
-            DataPackage dataPackage = new();
-            dataPackage.SetText(message.Value);
-            Clipboard.SetContent(dataPackage);
         }
 
         public async void Receive(ImageDialogRequestedMessage message)

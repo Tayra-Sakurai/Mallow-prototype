@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Text;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace Hane.ViewModels
 {
@@ -128,7 +129,12 @@ namespace Hane.ViewModels
             if (SelectedData is null)
                 return;
 
-            WeakReferenceMessenger.Default.Send(new ClipboardRequestedMessage(SelectedData.Totp));
+            dispatcherService.TryEnquene(() =>
+            {
+                DataPackage dataPackage = new();
+                dataPackage.SetText(SelectedData.Totp);
+                Clipboard.SetContent(dataPackage);
+            });
         }
 
         [RelayCommand]
