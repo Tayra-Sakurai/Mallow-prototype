@@ -25,7 +25,7 @@ namespace Mallow
 
             mainInstance.Activated += MainInstance_Activated;
 
-            Application.Start(p =>
+            Application.Start(_ =>
             {
                 DispatcherQueueSynchronizationContext context = new(DispatcherQueue.GetForCurrentThread());
                 SynchronizationContext.SetSynchronizationContext(context);
