@@ -10,6 +10,10 @@
     DefaultButton="Close"
     mc:Ignorable="d">
 
+    <ContentDialog.Resources>
+        <Style TargetType="local:QrCodeDialog" BasedOn="{StaticResource DefaultContentDialogStyle}" />
+    </ContentDialog.Resources>
+
     <Grid>
         <Image
             Source="{x:Bind viewModel.Bitmap}"
