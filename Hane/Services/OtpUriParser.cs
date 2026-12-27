@@ -153,7 +153,7 @@ namespace Hane.Services
                 throw new FormatException("The 'secret' parameter is required and must not be empty.");
             }
 
-            byte[] secretKey = Base32Encoding.Decode(secretParam);
+            byte[] secretKey = Base32Encoding.Decode(secretParam.ToUpper());
 
             AlgoName algoName = algorithmParam is null
                 ? AlgoName.SHA1

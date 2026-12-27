@@ -14,7 +14,7 @@ namespace Hane.Services
 {
     public class ZXingCodeReaderService : ICodeReaderService
     {
-        private readonly BarcodeReader<RGBLuminanceSource> barcodeReader = new(null)
+        private readonly BarcodeReaderGeneric barcodeReader = new()
         {
             AutoRotate = true,
             Options = new ZXing.Common.DecodingOptions
