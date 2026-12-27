@@ -9,6 +9,6 @@ namespace Hane.Services
 {
     public interface ICodeReaderService
     {
-        Uri GetFromFile(string path);
+        Task<Uri> GetFromFileAsync(string path);
     }
 }

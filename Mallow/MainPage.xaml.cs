@@ -30,6 +30,25 @@ namespace Mallow
             InitializeComponent();
 
             // TODO: Add your initialization logic here.
+            Loaded += MainPage_Loaded;
+        }
+
+        private async void MainPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        {
+            foreach (ContentDialog dialog in pendingDialogs)
+                dialog.XamlRoot = XamlRoot;
+
+            if (contentDialog is null)
+            {
+                contentDialog = pendingDialogs.FirstOrDefault();
+
+                if (contentDialog is not null)
+                {
+                    pendingDialogs.Remove(contentDialog);
+                    contentDialog.Closing += ContentDialog_Closing;
+                    await contentDialog.ShowAsync();
+                }
+            }
         }
 
         protected async override void OnNavigatedTo(NavigationEventArgs e)
@@ -77,6 +96,13 @@ namespace Mallow
         public async void Receive(ItemAddingMessage message)
         {
             AdditionDialog additionDialog = message.Value is null ? new() : new(message.Value);
+
+            if (XamlRoot is null)
+            {
+                pendingDialogs.Add(additionDialog);
+                return;
+            }
+
             additionDialog.XamlRoot = XamlRoot;
 
             if (contentDialog is not null)

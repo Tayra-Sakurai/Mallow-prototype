@@ -145,7 +145,7 @@ namespace Hane.ViewModels
             if (string.IsNullOrWhiteSpace(path))
                 return;
 
-            Uri uri = codeReaderService.GetFromFile(path);
+            Uri uri = await codeReaderService.GetFromFileAsync(path);
             RawHashingData raw = OtpUriParser.ParseUri(uri);
 
             WeakReferenceMessenger.Default.Send(new ItemAddingMessage(raw));
