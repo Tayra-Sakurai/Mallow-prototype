@@ -16,8 +16,8 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
+using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.Storage;
-using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
@@ -57,8 +57,12 @@ namespace Mallow
                 await haneContext.Database.MigrateAsync();
             }
 
+            AppActivationArguments activationArguments = AppInstance.GetCurrent().GetActivatedEventArgs();
+
             Window = new MainWindow();
             Window.Activate();
+
+            HandleActivated(activationArguments);
         }
 
         private static IServiceProvider GetService()
@@ -75,12 +79,33 @@ namespace Mallow
             services.AddSingleton<IDispatcherService>(_ => new WindowsDispatcherService(dispatcherQueue));
             services.AddSingleton<ICodeReaderService, ZXingCodeReaderService>();
             services.AddSingleton<IQrGenerationService<PixelData>, PixelDataQrCodeService>();
+            services.AddSingleton<IUriHandlingService, HaneUriHandlingService>();
 
             services.AddTransient<HomeViewModel>();
             services.AddTransient<DataViewModel>();
             services.AddTransient<CodeViewModel>();
 
             return services.BuildServiceProvider();
+        }
+
+        public void HandleActivated(AppActivationArguments args)
+        {
+            if (args.Kind == ExtendedActivationKind.Protocol &&
+                args.Data is ProtocolActivatedEventArgs protocolActivatedEventArgs)
+            {
+                Uri uri = protocolActivatedEventArgs.Uri;
+
+                void DispatchProtocol()
+                {
+                    IUriHandlingService uriHandlingService = Ioc.Default.GetRequiredService<IUriHandlingService>();
+                    uriHandlingService.HandleUri(uri);
+                }
+
+                if (Window is not null)
+                    Window.DispatcherQueue.TryEnqueue(DispatchProtocol);
+                else
+                    DispatchProtocol();
+            }
         }
 
         public new static App Current => (App)Application.Current;

@@ -21,16 +21,25 @@ namespace Hane.ViewModels
         private readonly IDbContextFactory<HaneContext> dbContextFactory;
         private readonly IDispatcherService dispatcherService;
         private readonly ICodeReaderService codeReaderService;
+        private readonly IUriHandlingService uriHandlingService;
         private readonly CancellationTokenSource cts;
 
-        public HomeViewModel(IDbContextFactory<HaneContext> dbContextFactory, IDispatcherService dispatcherService, ICodeReaderService codeReaderService)
+        public HomeViewModel(IDbContextFactory<HaneContext> dbContextFactory, IDispatcherService dispatcherService, ICodeReaderService codeReaderService, IUriHandlingService uriHandlingService)
         {
             this.dbContextFactory = dbContextFactory;
             this.dispatcherService = dispatcherService;
             this.codeReaderService = codeReaderService;
+            this.uriHandlingService = uriHandlingService;
+
+            this.uriHandlingService.ProtocolActivated += UriHandlingService_ProtocolActivated;
 
             cts = new();
             _ = RunLoopAsync(cts.Token);
+        }
+
+        private void UriHandlingService_ProtocolActivated(object? sender, Uri e)
+        {
+            AddFromUri(e);
         }
 
         private async Task RunLoopAsync(CancellationToken cancellationToken = default)
@@ -88,6 +97,10 @@ namespace Hane.ViewModels
 
             await foreach (HashingData hashingData in haneContext.Hashings)
                 HashingData.Add(new(hashingData));
+
+            Uri? uri = uriHandlingService.ConsumePendingUri();
+            if (uri is not null)
+                AddFromUri(uri);
         }
 
         [RelayCommand(AllowConcurrentExecutions = false, CanExecute = nameof(CanRemoveOrCopy))]
@@ -138,6 +151,12 @@ namespace Hane.ViewModels
             WeakReferenceMessenger.Default.Send(new ItemAddingMessage(raw));
         }
 
+        private static void AddFromUri(Uri uri)
+        {
+            RawHashingData rawHashingData = OtpUriParser.ParseUri(uri);
+            WeakReferenceMessenger.Default.Send(new ItemAddingMessage(rawHashingData));
+        }
+
         [RelayCommand(CanExecute = nameof(CanRemoveOrCopy))]
         private void RequestImage()
         {
@@ -156,6 +175,7 @@ namespace Hane.ViewModels
         {
             cts.Cancel();
             cts.Dispose();
+            uriHandlingService.ProtocolActivated -= UriHandlingService_ProtocolActivated;
 
             GC.SuppressFinalize(this);
         }

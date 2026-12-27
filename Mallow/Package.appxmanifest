@@ -12,7 +12,7 @@
   <Identity
     Name="d8eca472-a95e-44f9-9e19-2c4058207f59"
     Publisher="CN=taira"
-    Version="1.0.0.1" />
+    Version="1.0.0.3" />
 
   <mp:PhoneIdentity PhoneProductId="d8eca472-a95e-44f9-9e19-2c4058207f59" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
@@ -47,6 +47,13 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="otpauth">
+            <uap:DisplayName>OATH OTP Protocol</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

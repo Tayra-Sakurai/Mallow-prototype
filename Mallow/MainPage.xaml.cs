@@ -22,6 +22,8 @@ namespace Mallow
     public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ClipboardRequestedMessage>, IRecipient<ImageDialogRequestedMessage>
     {
         private HomeViewModel? viewModel;
+        private ContentDialog? contentDialog;
+        private readonly List<ContentDialog> pendingDialogs = [];
 
         public MainPage()
         {
@@ -34,11 +36,11 @@ namespace Mallow
         {
             base.OnNavigatedTo(e);
 
+            WeakReferenceMessenger.Default.RegisterAll(this);
+
             viewModel = Ioc.Default.GetRequiredService<HomeViewModel>();
             await viewModel.LoadAsync();
             viewModel.IsActive = true;
-
-            WeakReferenceMessenger.Default.RegisterAll(this);
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -53,6 +55,9 @@ namespace Mallow
 
         private async Task<string?> GetFilePathAsync()
         {
+            if (contentDialog is not null)
+                return null;
+
             FileOpenPicker fileOpenPicker = new(App.Current.Window!.AppWindow.Id)
             {
                 SuggestedStartLocation = PickerLocationId.PicturesLibrary,
@@ -71,10 +76,32 @@ namespace Mallow
 
         public async void Receive(ItemAddingMessage message)
         {
-            AdditionDialog dialog = message.Value is null ? new() : new(message.Value);
-            dialog.XamlRoot = XamlRoot;
+            AdditionDialog additionDialog = message.Value is null ? new() : new(message.Value);
+            additionDialog.XamlRoot = XamlRoot;
 
-            await dialog.ShowAsync();
+            if (contentDialog is not null)
+            {
+                pendingDialogs.Add(additionDialog);
+                return;
+            }
+
+            contentDialog = additionDialog;
+            contentDialog.Closing += ContentDialog_Closing;
+            await contentDialog.ShowAsync();
+        }
+
+        private async void ContentDialog_Closing(ContentDialog sender, ContentDialogClosingEventArgs args)
+        {
+            sender.Closing -= ContentDialog_Closing;
+
+            contentDialog = pendingDialogs.FirstOrDefault();
+
+            if (contentDialog is not null)
+                pendingDialogs.Remove(contentDialog);
+
+            contentDialog?.Closing += ContentDialog_Closing;
+            if (contentDialog is not null)
+                await contentDialog.ShowAsync();
         }
 
         public void Receive(ClipboardRequestedMessage message)
@@ -91,7 +118,15 @@ namespace Mallow
                 XamlRoot = XamlRoot,
             };
 
-            await dialog.ShowAsync();
+            if (contentDialog is not null)
+            {
+                pendingDialogs.Add(dialog);
+                return;
+            }
+
+            contentDialog = dialog;
+            contentDialog.Closing += ContentDialog_Closing;
+            await contentDialog.ShowAsync();
         }
     }
 }
