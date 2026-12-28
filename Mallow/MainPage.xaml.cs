@@ -7,6 +7,7 @@ using Hane.Messages;
 using Hane.ViewModels;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.Windows.ApplicationModel.Resources;
 using Microsoft.Windows.Storage.Pickers;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -19,7 +20,7 @@ namespace Mallow
     /// The main content page displayed inside the application window.
     /// Add your UI logic, event handlers, and data binding here.
     /// </summary>
-    public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ImageDialogRequestedMessage>
+    public sealed partial class MainPage : Page, IRecipient<ItemAddingMessage>, IRecipient<FilePickerRequestedMessage>, IRecipient<ImageDialogRequestedMessage>, IRecipient<ImageSaveRequestMessage>
     {
         private HomeViewModel? viewModel;
         private ContentDialog? contentDialog;
@@ -146,6 +147,47 @@ namespace Mallow
             contentDialog = dialog;
             contentDialog.Closing += ContentDialog_Closing;
             await contentDialog.ShowAsync();
+        }
+
+        public void Receive(ImageSaveRequestMessage message)
+        {
+            message.Reply(PickSavingFileAsync());
+        }
+
+        private async Task<PickFileResult?> PickSavingFileAsync()
+        {
+            FileSavePicker fileSavePicker = new(App.Current.Window!.AppWindow.Id)
+            {
+                SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+                SuggestedFileName = "QRCode",
+                DefaultFileExtension = ".jpg",
+            };
+
+            fileSavePicker.FileTypeChoices.Clear();
+
+            ResourceLoader resourceLoader = new();
+            fileSavePicker.FileTypeChoices.Add(resourceLoader.GetString("JpegFile"), [".jpeg", ".jpg"]);
+            fileSavePicker.FileTypeChoices.Add(resourceLoader.GetString("PngFile"), [".png"]);
+
+            await AwaitDialogClosing();
+
+            PickFileResult pickFileResult = await fileSavePicker.PickSaveFileAsync();
+            return pickFileResult;
+        }
+
+        private Task AwaitDialogClosing()
+        {
+            TaskCompletionSource tcs = new();
+
+            if (contentDialog is not null)
+            {
+                contentDialog.Closing -= ContentDialog_Closing;
+                contentDialog.Closing += (_, _) => tcs.TrySetResult();
+            }
+            else
+                tcs.TrySetResult();
+
+            return tcs.Task;
         }
     }
 }

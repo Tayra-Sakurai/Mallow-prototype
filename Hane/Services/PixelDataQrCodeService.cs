@@ -18,7 +18,7 @@ namespace Hane.Services
             Options = new QrCodeEncodingOptions
             {
                 CharacterSet = "UTF-8",
-                Margin = 12,
+                Margin = 6,
                 Width = 300,
                 Height = 300,
                 ErrorCorrection = ErrorCorrectionLevel.M,

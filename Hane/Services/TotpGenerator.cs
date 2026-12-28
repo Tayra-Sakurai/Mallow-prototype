@@ -4,7 +4,6 @@
 using Hane.Constants;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -12,10 +11,10 @@ namespace Hane.Services
 {
     public static class TotpGenerator
     {
-        public static uint GenerateTotp(byte[] key, int length, AlgoName algo)
+        internal static uint GenerateTotpAt(byte[] key, int length, AlgoName algo, DateTimeOffset time)
         {
-            long time = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
-            byte[] tBytes = BitConverter.GetBytes(time);
+            long unixTime = time.ToUnixTimeSeconds() / 30L;
+            byte[] tBytes = BitConverter.GetBytes(unixTime);
 
             if (BitConverter.IsLittleEndian)
                 Array.Reverse(tBytes);
@@ -29,6 +28,12 @@ namespace Hane.Services
             };
 
             return Truncate(bytes, length);
+        }
+
+        public static uint GenerateTotp(byte[] key, int length, AlgoName algo)
+        {
+            DateTimeOffset time = DateTimeOffset.UtcNow;
+            return GenerateTotpAt(key, length, algo, time);
         }
 
         private static uint Truncate(byte[] mac, int length)

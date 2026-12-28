@@ -14,10 +14,11 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Text;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Graphics.Imaging;
 
 namespace Hane.ViewModels
 {
-    public partial class HomeViewModel : ObservableRecipient, IRecipient<ItemAddedMessage>, IDisposable
+    public partial class HomeViewModel : ObservableRecipient, IRecipient<ItemAddedMessage>, IRecipient<SaveActionRequestedMessage>, IDisposable
     {
         private readonly IDbContextFactory<HaneContext> dbContextFactory;
         private readonly IDispatcherService dispatcherService;
@@ -26,6 +27,7 @@ namespace Hane.ViewModels
         private readonly CancellationTokenSource cts;
 
         public HomeViewModel(IDbContextFactory<HaneContext> dbContextFactory, IDispatcherService dispatcherService, ICodeReaderService codeReaderService, IUriHandlingService uriHandlingService)
+            : base()
         {
             this.dbContextFactory = dbContextFactory;
             this.dispatcherService = dispatcherService;
@@ -175,6 +177,24 @@ namespace Hane.ViewModels
         public async void Receive(ItemAddedMessage message)
         {
             await LoadAsync();
+        }
+
+        public async void Receive(SaveActionRequestedMessage message)
+        {
+            Microsoft.Windows.Storage.Pickers.PickFileResult? result = await WeakReferenceMessenger.Default.Send(new ImageSaveRequestMessage());
+
+            if (result is null)
+                return;
+
+            Guid typeId = Path.GetExtension(result.Path).ToLower() switch
+            {
+                ".jpg" => BitmapEncoder.JpegEncoderId,
+                ".jpeg" => BitmapEncoder.JpegEncoderId,
+                ".png" => BitmapEncoder.PngEncoderId,
+                _ => throw new NotImplementedException(),
+            };
+
+            await ImageParser.OutputToFile(message.Value, result.Path, typeId);
         }
 
         public void Dispose()

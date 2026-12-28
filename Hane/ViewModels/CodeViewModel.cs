@@ -42,27 +42,13 @@ namespace Hane.ViewModels
             ImageParser.WriteToWriteableBitmap(PixelData, Bitmap);
         }
 
-        [RelayCommand(AllowConcurrentExecutions = false, CanExecute = nameof(CanSave))]
-        private async Task SaveImageAsync()
+        [RelayCommand(CanExecute = nameof(CanSave))]
+        private void SaveImage()
         {
             if (PixelData is null)
                 return;
 
-            PickFileResult? pickFileResult = await WeakReferenceMessenger.Default.Send(new ImageSaveRequestMessage());
-
-            if (pickFileResult is null) return;
-
-            Guid typeId = Path.GetExtension(pickFileResult.Path) switch
-            {
-                ".png" => BitmapEncoder.PngEncoderId,
-                ".jpg" => BitmapEncoder.JpegEncoderId,
-                ".jpeg" => BitmapEncoder.JpegEncoderId,
-                ".gif" => BitmapEncoder.GifEncoderId,
-                ".tif" => BitmapEncoder.TiffEncoderId,
-                _ => throw new InvalidOperationException("Invalid file type."),
-            };
-
-            await ImageParser.OutputToFile(PixelData, pickFileResult.Path, typeId);
+            WeakReferenceMessenger.Default.Send(new SaveActionRequestedMessage(PixelData));
         }
 
         private bool CanSave() => PixelData is not null;
