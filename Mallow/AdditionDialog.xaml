@@ -18,6 +18,7 @@
     <Grid RowSpacing="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -39,8 +40,14 @@
         <TextBox
             x:Uid="Name"
             Text="{x:Bind viewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-            VerticalAlignment="Top"
             Grid.Row="1"
+            Grid.ColumnSpan="2" />
+
+        <TextBox
+            x:Uid="Issuer"
+            Text="{x:Bind viewModel.Issuer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+            VerticalAlignment="Top"
+            Grid.Row="2"
             Grid.ColumnSpan="2" />
     </Grid>
 </ContentDialog>

@@ -54,14 +54,20 @@ namespace Hane.Services
             return val % Constants.Constants.Pow10Numbers[length];
         }
 
-        public static uint GenerateTotpWithProtectedKey(byte[] protectedKey, int length, AlgoName algo)
+        internal static uint GenerateTotpWithProtectedKeyAt(byte[] protectedKey, int length, AlgoName algo, DateTimeOffset time)
         {
             byte[] decryptedKey = ProtectedData.Unprotect(
                 protectedKey,
                 Constants.Constants.AppEntropy,
                 DataProtectionScope.CurrentUser);
 
-            return GenerateTotp(decryptedKey, length, algo);
+            return GenerateTotpAt(decryptedKey, length, algo, time);
+        }
+
+        public static uint GenerateTotpWithProtectedKey(byte[] protectedKey, int length, AlgoName algo)
+        {
+            DateTimeOffset time = DateTimeOffset.UtcNow;
+            return GenerateTotpWithProtectedKeyAt(protectedKey, length, algo, time);
         }
     }
 }

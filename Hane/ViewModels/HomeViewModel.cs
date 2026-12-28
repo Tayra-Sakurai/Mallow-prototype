@@ -25,6 +25,7 @@ namespace Hane.ViewModels
         private readonly ICodeReaderService codeReaderService;
         private readonly IUriHandlingService uriHandlingService;
         private readonly CancellationTokenSource cts;
+        private long unixCounter;
 
         public HomeViewModel(IDbContextFactory<HaneContext> dbContextFactory, IDispatcherService dispatcherService, ICodeReaderService codeReaderService, IUriHandlingService uriHandlingService)
             : base()
@@ -36,6 +37,8 @@ namespace Hane.ViewModels
 
             this.uriHandlingService.ProtocolActivated += UriHandlingService_ProtocolActivated;
 
+            unixCounter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
+
             cts = new();
             _ = RunLoopAsync(cts.Token);
         }
@@ -45,26 +48,33 @@ namespace Hane.ViewModels
             AddFromUri(e);
         }
 
+        internal async Task UpdateTimeDisplayAsync(DateTimeOffset utcNow)
+        {
+            long newUnixCounter = utcNow.ToUnixTimeSeconds() / 30L;
+
+            TimeElapsed = utcNow.ToUnixTimeMilliseconds() % 30000L / 1000d;
+            TimeText = utcNow.ToLocalTime().ToString("G");
+
+            if (unixCounter == newUnixCounter)
+            {
+                return;
+            }
+
+            foreach (HashingDataViewModel hashingDataViewModel in HashingData)
+            {
+                await dispatcherService.EnqueneAsync(hashingDataViewModel.NotifyTotpChanged);
+            }
+        }
+
         private async Task RunLoopAsync(CancellationToken cancellationToken = default)
         {
             using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(125));
 
             try
             {
-                long unixCounter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
-
                 while (await timer.WaitForNextTickAsync(cancellationToken))
                 {
-                    long newUnixCounter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
-
-                    TimeElapsed = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() % 30000L / 1000d;
-                    TimeText = DateTimeOffset.Now.ToString("G");
-
-                    if (unixCounter == newUnixCounter)
-                        continue;
-
-                    foreach (HashingDataViewModel hashingDataViewModel in HashingData)
-                        await dispatcherService.EnqueneAsync(hashingDataViewModel.NotifyTotpChanged);
+                    await UpdateTimeDisplayAsync(DateTimeOffset.UtcNow);
                 }
             }
             catch (OperationCanceledException)

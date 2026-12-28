@@ -21,8 +21,12 @@ namespace Hane.ViewModels
 
         public string Issuer
         {
-            get => Entity.Issuer;
-            set => SetProperty(Entity.Issuer, value, Entity, (m, v) => m.Issuer = v);
+            get => string.IsNullOrEmpty(Entity.Issuer) ? Entity.IssuerFromLabel : Entity.Issuer;
+            set
+            {
+                SetProperty(Entity.Issuer, value, Entity, (m, v) => m.Issuer = v);
+                SetProperty(Entity.IssuerFromLabel, value, Entity, (m, v) => m.IssuerFromLabel = v);
+            }
         }
 
         public string Totp =>

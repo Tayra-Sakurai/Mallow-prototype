@@ -29,6 +29,7 @@ namespace Hane.ViewModels
             hashingData = new();
 
             ErrorsChanged += DataViewModel_ErrorsChanged;
+            ValidateAllProperties();
         }
 
         void DataViewModel_ErrorsChanged(object? sender, System.ComponentModel.DataErrorsChangedEventArgs e)
@@ -41,6 +42,23 @@ namespace Hane.ViewModels
         {
             get => hashingData.Name;
             set => SetProperty(hashingData.Name, value, hashingData, (m, v) => m.Name = v, true);
+        }
+
+        [Required]
+        public string Issuer
+        {
+            get => string.IsNullOrEmpty(hashingData.Issuer) ? hashingData.IssuerFromLabel : hashingData.Issuer;
+            set
+            {
+                ValidateProperty(value);
+                if (value != hashingData.Issuer ||
+                    value != hashingData.IssuerFromLabel)
+                {
+                    hashingData.Issuer = value;
+                    hashingData.IssuerFromLabel = value;
+                    OnPropertyChanged();
+                }
+            }
         }
 
         [RelayCommand(AllowConcurrentExecutions = false, CanExecute = nameof(CanSave))]
@@ -78,23 +96,16 @@ namespace Hane.ViewModels
 
         public void InitializeFromRawData(RawHashingData raw)
         {
-            byte[] protectedSecretKey = ProtectedData.Protect(
-                raw.SecretKey,
-                Constants.Constants.AppEntropy,
-                DataProtectionScope.CurrentUser);
-
-            hashingData = new()
-            {
-                Algorithm = raw.AlgoName,
-                Name = raw.Label,
-                Issuer = raw.Issuer,
-                TotpLength = raw.Digits,
-                SecretKeyEncrypted = protectedSecretKey,
-            };
+            hashingData = RawHashingData.GenerateHashingData(raw);
 
             OnPropertyChanged(nameof(Name));
+            OnPropertyChanged(nameof(Issuer));
+
+            ValidateAllProperties();
         }
 
-        bool CanParseUri() => !string.IsNullOrWhiteSpace(OtpUriString);
+        bool CanParseUri() =>
+            Uri.TryCreate(OtpUriString, UriKind.Absolute, out Uri? uri) &&
+            uri.Scheme == "otpauth";
     }
 }

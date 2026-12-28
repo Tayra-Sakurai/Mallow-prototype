@@ -192,6 +192,9 @@ namespace Hane.Services
                 {
                     throw new FormatException($"Invalid period value '{periodParam}'. Expected a positive integer.");
                 }
+
+                if (period != 30)
+                    throw new NotSupportedException($"Currently, the period of {period} seconds is not supported.");
             }
 
             return new RawHashingData(secretKey, issuerParam, algoName, digits, label);
