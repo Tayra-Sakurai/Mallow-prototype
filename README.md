@@ -2,50 +2,112 @@
 
 Welcome to Mallow!
 
-This is an application software built with WinUI and Windows App SDK.
+Mallow is an OATH-TOTP authenticator desktop application built with C#, .NET 11, WinUI 3, and the Windows App SDK.
+
+> **Current Status:** `v1.0.0-beta.4` (pre-release prototype). The UI is currently localized in Japanese (`ja-JP`).
 
 ## Table of Contents
 
 - [Core Features](#core-features)
+- [Current Scope & Limitations](#current-scope--limitations)
 - [Installation](#installation)
-  * [System Requirements](#system-requirements)
-  * [Installation Steps](#installation-steps)
+  - [System Requirements](#system-requirements)
+  - [Installation Steps](#installation-steps)
 - [OTP Generation](#otp-generation)
+- [Storage & Security](#storage--security)
+- [Project Structure](#project-structure)
+- [Building & Testing](#building--testing)
+- [Contributing & Policies](#contributing--policies)
 - [License and Liabilities](#license-and-liabilities)
 
 ## Core Features
 
-Core features of this application are:
+- **OATH-TOTP Generation**: Generates time-based one-time passwords from `otpauth://totp/...` URIs supporting **SHA-1**, **SHA-256**, and **SHA-512** with **6 to 8 digits**.
+- **Multiple Import Methods**:
+  - **Manual URI Entry**: Paste an `otpauth://` URI in the Add dialog, parse it, and review or adjust the label and issuer before saving.
+  - **QR Code Import**: Select a `.png`, `.jpg`, or `.jpeg` image file containing an `otpauth://` QR code (decoded with `ZXing.Net`).
+  - **Protocol Activation**: Launch Mallow directly from `otpauth://` links; activations are redirected to a single running instance.
+- **QR Code Display & Export**: Generate and display a QR code for any saved entry and save it as a **JPEG** (`.jpg`/`.jpeg`) or **PNG** (`.png`) file.
+- **Account Management**: View saved entries with live local date/time and a 30-second countdown ring, reload/sync the list, copy the current TOTP code to the clipboard, and remove entries.
+- **Encrypted Local Storage**: Persists credentials locally in SQLite with secret keys encrypted per Windows user via DPAPI.
 
-- **OTP Generation**: This app generates TOTPs from URI.
+## Current Scope & Limitations
+
+- **TOTP only**: HOTP (`otpauth://hotp/...`) URIs are not currently supported.
+- **Fixed 30-second period**: Only `period=30` (the standard 30-second time step) is currently accepted.
+- **Localization**: Default UI resources are currently provided in Japanese (`ja-JP`, under `Mallow/Strings/ja-JP/Resources.resw`).
 
 ## Installation
 
 ### System Requirements
 
-The operating system must be Windows 11 because this application uses Windows-specific features such as Windows App SDK and WinUI.
-Your computer also must be supported for .NET 11 (istallation is not required).
+This application targets Windows 11 because it uses WinUI 3 and Windows App SDK features. Both the Windows App SDK and .NET runtime are packaged as self-contained in release publish profiles (separate .NET installation is not required).
 
-- **Operating System**: Windows 11 21H2 or later
+- **Operating System**: Windows 11 21H2 (`10.0.22000.0`) or later
+- **Architectures**: `x64`, `x86`, `ARM64`
 
 ### Installation Steps
 
-<!--Please replace text of `repo-name` in the link URL to the actual repository name.-->
+This application is signed with a self-signed certificate.
 
-This application has a self-signed certification file.
-
-To install this App, please install the certification file into **your machine's trusted stores**.
-The certification file is on the [release page](https://github.com/Tayra-Sakurai/Mallow-prototype/releases) along with the MSIX installer.
-
-<!--
-## Usage and Documentations
-
-Please refer to the [official documentations](https://tayra-sakurai.github.io/Mallow-prototype) for detailed guides and references.
--->
+1. Download the MSIX installer package and the certificate file from the [Releases page](https://github.com/Tayra-Sakurai/Mallow-prototype/releases).
+2. Install the certificate file into **your machine's trusted certificate store**.
+3. Run the MSIX installer to install Mallow.
 
 ## OTP Generation
 
-This app generates OATH-TOTPs from URL and QR Codes.
+Mallow parses and generates `otpauth://totp/...` URIs (supporting `secret`, `algorithm`, `digits`, `period`, and `issuer` parameters) using Base32 decoding/encoding and computes HMAC-based TOTPs with:
+
+- **Algorithms**: `SHA1` (default), `SHA256`, `SHA512`
+- **Digits**: `6` (default), `7`, or `8`
+- **Period**: `30` seconds
+
+Entries can be added from a URI string, from a QR code image file, or via `otpauth://` protocol launch.
+
+## Storage & Security
+
+- Credentials are stored locally in an Entity Framework Core SQLite database (`Hane.sqlite3`) inside the application's local data folder, with automatic migrations applied on launch.
+- Secret keys are protected using Windows DPAPI (`System.Security.Cryptography.ProtectedData` with `DataProtectionScope.CurrentUser`) before being persisted to SQLite.
+- Note that exporting a QR code creates an image containing the unencrypted `otpauth://` URI—handle exported images securely.
+
+## Project Structure
+
+The solution (`Mallow.slnx`) is organized into three projects:
+
+| Project | Description |
+| --- | --- |
+| `Mallow/` | Packaged WinUI 3 desktop application (Mica backdrop, custom `TitleBar`, single-instance lifecycle, `otpauth://` protocol registration, dialogs, and localization resources). |
+| `Hane/` | Shared backend class library containing MVVM ViewModels (`CommunityToolkit.Mvvm`), EF Core SQLite `HaneContext` and migrations, TOTP/Base32/`otpauth://` services, QR code reading/generation (`ZXing.Net`), and protocol URI handling. |
+| `Mallow.Test/` | Packaged MSTest unit test application covering models, `HaneContext`, services, and ViewModels. |
+
+## Building & Testing
+
+### Prerequisites
+
+- Windows 11 with the .NET 11 SDK and Windows App SDK build tools installed.
+
+### Common Commands
+
+```powershell
+# Restore all projects in the solution
+dotnet restore Mallow.slnx
+
+# Build the desktop app
+dotnet build Mallow -c Debug -p:Platform=x64
+
+# Run the unit tests
+dotnet test Mallow.Test -c Debug -p:Platform=x64
+
+# Verify code formatting
+dotnet format Mallow.slnx --verify-no-changes
+```
+
+## Contributing & Policies
+
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
+- [Accessibility & UI Policy](ACCESSIBILITY.md)
 
 ## License and Liabilities
 
