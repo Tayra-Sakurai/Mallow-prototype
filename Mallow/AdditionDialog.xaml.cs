@@ -29,7 +29,13 @@ namespace Mallow
         public AdditionDialog(RawHashingData rawHashingData)
             : this()
         {
-            viewModel.InitializeFromRawData(rawHashingData);
+            async void OnLoaded(object sender, RoutedEventArgs e)
+            {
+                Loaded -= OnLoaded;
+                await viewModel.InitializeFromRawDataAsync(rawHashingData);
+            }
+
+            Loaded += OnLoaded;
         }
     }
 }

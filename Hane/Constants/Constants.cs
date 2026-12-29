@@ -22,7 +22,5 @@ namespace Hane.Constants
             100_000_000u,
             1_000_000_000u,
         };
-
-        internal static readonly byte[] AppEntropy = Encoding.UTF8.GetBytes("d8eca472-a95e-44f9-9e19-2c4058207f59");
     }
 }

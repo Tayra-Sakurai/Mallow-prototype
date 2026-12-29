@@ -18,6 +18,7 @@ using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
 using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.Storage;
+using System.Security.Cryptography;
 using Windows.ApplicationModel.Activation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
@@ -57,12 +58,33 @@ namespace Mallow
                 await haneContext.Database.MigrateAsync();
             }
 
+            await InitializeMasterKeyAsync(Ioc.Default.GetRequiredService<IKeyManagingService>());
+
             AppActivationArguments activationArguments = AppInstance.GetCurrent().GetActivatedEventArgs();
 
             Window = new MainWindow();
             Window.Activate();
 
             HandleActivated(activationArguments);
+        }
+
+        private static async Task InitializeMasterKeyAsync(IKeyManagingService keyManagingService)
+        {
+            if (keyManagingService.HasSecret)
+            {
+                await keyManagingService.ReadSecretAsync();
+                return;
+            }
+
+            byte[] masterKey = RandomNumberGenerator.GetBytes(32);
+            try
+            {
+                await keyManagingService.SaveSecretAsync(masterKey);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(masterKey);
+            }
         }
 
         private static IServiceProvider GetService()
@@ -77,6 +99,9 @@ namespace Mallow
             DispatcherQueue dispatcherQueue = DispatcherQueue.GetForCurrentThread() ?? throw new InvalidOperationException("The initiation must be conducted on the UI thread.");
 
             services.AddSingleton<IDispatcherService>(_ => new WindowsDispatcherService(dispatcherQueue));
+            services.AddSingleton<IKeyManagingService, WindowsKeyManagingService>();
+            services.AddSingleton<ITotpGeneratorService, TotpGenerator>();
+            services.AddSingleton<IHashingDataProtectionService, HashingDataProtectionService>();
             services.AddSingleton<ICodeReaderService, ZXingCodeReaderService>();
             services.AddSingleton<IQrGenerationService<PixelData>, PixelDataQrCodeService>();
             services.AddSingleton<IUriHandlingService, HaneUriHandlingService>();

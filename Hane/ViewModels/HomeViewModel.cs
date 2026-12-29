@@ -24,16 +24,23 @@ namespace Hane.ViewModels
         private readonly IDispatcherService dispatcherService;
         private readonly ICodeReaderService codeReaderService;
         private readonly IUriHandlingService uriHandlingService;
+        private readonly ITotpGeneratorService totpGeneratorService;
         private readonly CancellationTokenSource cts;
         private long unixCounter;
 
-        public HomeViewModel(IDbContextFactory<HaneContext> dbContextFactory, IDispatcherService dispatcherService, ICodeReaderService codeReaderService, IUriHandlingService uriHandlingService)
+        public HomeViewModel(
+            IDbContextFactory<HaneContext> dbContextFactory,
+            IDispatcherService dispatcherService,
+            ICodeReaderService codeReaderService,
+            IUriHandlingService uriHandlingService,
+            ITotpGeneratorService totpGeneratorService)
             : base()
         {
             this.dbContextFactory = dbContextFactory;
             this.dispatcherService = dispatcherService;
             this.codeReaderService = codeReaderService;
             this.uriHandlingService = uriHandlingService;
+            this.totpGeneratorService = totpGeneratorService;
 
             this.uriHandlingService.ProtocolActivated += UriHandlingService_ProtocolActivated;
 
@@ -60,9 +67,12 @@ namespace Hane.ViewModels
                 return;
             }
 
+            unixCounter = newUnixCounter;
+
             foreach (HashingDataViewModel hashingDataViewModel in HashingData)
             {
-                await dispatcherService.EnqueneAsync(hashingDataViewModel.NotifyTotpChanged);
+                string totp = await hashingDataViewModel.ComputeTotpAsync();
+                await dispatcherService.EnqueneAsync(() => hashingDataViewModel.ApplyTotp(totp));
             }
         }
 
@@ -109,7 +119,11 @@ namespace Hane.ViewModels
             using HaneContext haneContext = await dbContextFactory.CreateDbContextAsync();
 
             await foreach (HashingData hashingData in haneContext.Hashings)
-                HashingData.Add(new(hashingData));
+            {
+                HashingDataViewModel item = new(hashingData, totpGeneratorService);
+                await item.RefreshTotpAsync();
+                HashingData.Add(item);
+            }
 
             Uri? uri = uriHandlingService.ConsumePendingUri();
             if (uri is not null)

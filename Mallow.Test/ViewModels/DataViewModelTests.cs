@@ -6,8 +6,10 @@ using Hane.Constants;
 using Hane.Contexts;
 using Hane.Messages;
 using Hane.Models;
+using Hane.Services;
 using Hane.ViewModels;
 using Mallow.Test.Fakes.Contexts;
+using Mallow.Test.Fakes.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Text;
@@ -18,11 +20,15 @@ namespace Mallow.Test.ViewModels
     public sealed class DataViewModelTests
     {
         private FakeSqliteHaneContextFactory contextFactory = null!;
+        private FakeKeyManagingService keyManagingService = null!;
+        private HashingDataProtectionService hashingDataProtectionService = null!;
 
         [TestInitialize]
         public void TestInitialize()
         {
             contextFactory = new FakeSqliteHaneContextFactory();
+            keyManagingService = new FakeKeyManagingService();
+            hashingDataProtectionService = new HashingDataProtectionService(keyManagingService);
         }
 
         [TestCleanup]
@@ -36,7 +42,7 @@ namespace Mallow.Test.ViewModels
         public void OtpUriString_WhenSet_NotifiesPropertyChangedAndParseCommandCanExecute()
         {
             // Arrange
-            DataViewModel viewModel = new(contextFactory);
+            DataViewModel viewModel = new(contextFactory, hashingDataProtectionService);
             List<string?> changedProperties = [];
             int canExecuteChangedCount = 0;
             viewModel.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
@@ -55,14 +61,14 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public void NameAndIssuer_EmptyOrValid_UpdateValidationErrorsAndSaveCommandCanExecute()
+        public async Task NameAndIssuer_EmptyOrValid_UpdateValidationErrorsAndSaveCommandCanExecute()
         {
             // Arrange
-            DataViewModel viewModel = new(contextFactory);
+            DataViewModel viewModel = new(contextFactory, hashingDataProtectionService);
             RawHashingData raw = new(Encoding.ASCII.GetBytes("12345678901234567890"), "Example", AlgoName.SHA1, 6, "Example:alice");
             List<string?> errorChangedProperties = [];
             viewModel.ErrorsChanged += (_, args) => errorChangedProperties.Add(args.PropertyName);
-            viewModel.InitializeFromRawData(raw);
+            await viewModel.InitializeFromRawDataAsync(raw);
             Assert.IsTrue(viewModel.SaveCommand.CanExecute(null));
 
             // Act - clear required Name
@@ -94,16 +100,16 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public void ParseOtpUriStringCommand_ValidUri_PopulatesFieldsAndEnablesSave()
+        public async Task ParseOtpUriStringCommand_ValidUri_PopulatesFieldsAndEnablesSave()
         {
             // Arrange
-            DataViewModel viewModel = new(contextFactory)
+            DataViewModel viewModel = new(contextFactory, hashingDataProtectionService)
             {
                 OtpUriString = "otpauth://totp/Acme:bob@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Acme&algorithm=SHA256&digits=8",
             };
 
             // Act
-            viewModel.ParseOtpUriStringCommand.Execute(null);
+            await viewModel.ParseOtpUriStringCommand.ExecuteAsync(null);
 
             // Assert
             Assert.AreEqual("bob@example.com", viewModel.Name);
@@ -115,7 +121,7 @@ namespace Mallow.Test.ViewModels
         public void ParseOtpUriStringCommand_InvalidUri_IsDisabledWithoutCorruptingName()
         {
             // Arrange
-            DataViewModel viewModel = new(contextFactory)
+            DataViewModel viewModel = new(contextFactory, hashingDataProtectionService)
             {
                 Name = "existing",
                 OtpUriString = "not-a-valid-uri",
@@ -130,9 +136,9 @@ namespace Mallow.Test.ViewModels
         public async Task SaveCommand_ValidInitializedData_PersistsToDatabaseAndSendsItemAddedMessage()
         {
             // Arrange
-            DataViewModel viewModel = new(contextFactory);
+            DataViewModel viewModel = new(contextFactory, hashingDataProtectionService);
             RawHashingData raw = new(Encoding.ASCII.GetBytes("12345678901234567890"), "Acme", AlgoName.SHA256, 8, "Acme:alice@example.com");
-            viewModel.InitializeFromRawData(raw);
+            await viewModel.InitializeFromRawDataAsync(raw);
             HashingData? receivedEntity = null;
             WeakReferenceMessenger.Default.Register<ItemAddedMessage>(this, (_, msg) => receivedEntity = msg.Value);
 

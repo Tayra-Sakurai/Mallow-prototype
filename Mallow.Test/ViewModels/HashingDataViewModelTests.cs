@@ -3,7 +3,9 @@
 
 using Hane.Constants;
 using Hane.Models;
+using Hane.Services;
 using Hane.ViewModels;
+using Mallow.Test.Fakes.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Security.Cryptography;
 using System.Text;
@@ -13,10 +15,21 @@ namespace Mallow.Test.ViewModels
     [TestClass]
     public sealed class HashingDataViewModelTests
     {
-        private static HashingData CreateValidEntity(int totpLength = 6)
+        private FakeKeyManagingService keyManagingService = null!;
+        private TotpGenerator totpGenerator = null!;
+
+        [TestInitialize]
+        public void TestInitialize()
+        {
+            keyManagingService = new FakeKeyManagingService();
+            totpGenerator = new TotpGenerator(keyManagingService);
+        }
+
+        private async Task<HashingData> CreateValidEntityAsync(int totpLength = 6)
         {
             byte[] key = Encoding.ASCII.GetBytes("12345678901234567890");
-            byte[] protectedKey = ProtectedData.Protect(key, Constants.AppEntropy, DataProtectionScope.CurrentUser);
+            byte[] entropy = await keyManagingService.ReadSecretAsync();
+            byte[] protectedKey = ProtectedData.Protect(key, entropy, DataProtectionScope.CurrentUser);
             return new HashingData
             {
                 Id = 1,
@@ -29,13 +42,14 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public void Properties_InitialEntity_ExposeEntityValuesAndFormattedTotp()
+        public async Task Properties_InitialEntity_ExposeEntityValuesAndFormattedTotp()
         {
             // Arrange
-            HashingData entity = CreateValidEntity(totpLength: 6);
-            HashingDataViewModel viewModel = new(entity);
+            HashingData entity = await CreateValidEntityAsync(totpLength: 6);
+            HashingDataViewModel viewModel = new(entity, totpGenerator);
 
             // Act
+            await viewModel.RefreshTotpAsync();
             string totp = viewModel.Totp;
 
             // Assert
@@ -47,13 +61,14 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public void Totp_EightDigitEntity_ReturnsEightDigitPaddedString()
+        public async Task Totp_EightDigitEntity_ReturnsEightDigitPaddedString()
         {
             // Arrange
-            HashingData entity = CreateValidEntity(totpLength: 8);
-            HashingDataViewModel viewModel = new(entity);
+            HashingData entity = await CreateValidEntityAsync(totpLength: 8);
+            HashingDataViewModel viewModel = new(entity, totpGenerator);
 
             // Act
+            await viewModel.RefreshTotpAsync();
             string totp = viewModel.Totp;
 
             // Assert
@@ -62,11 +77,11 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public void NameAndIssuer_WhenChanged_UpdateEntityAndRaisePropertyChanged()
+        public async Task NameAndIssuer_WhenChanged_UpdateEntityAndRaisePropertyChanged()
         {
             // Arrange
-            HashingData entity = CreateValidEntity();
-            HashingDataViewModel viewModel = new(entity);
+            HashingData entity = await CreateValidEntityAsync();
+            HashingDataViewModel viewModel = new(entity, totpGenerator);
             List<string?> changedProperties = [];
             viewModel.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
 
@@ -82,10 +97,10 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public void NotifyTotpChanged_WhenInvoked_RaisesPropertyChangedForTotp()
+        public async Task NotifyTotpChanged_WhenInvoked_RaisesPropertyChangedForTotp()
         {
             // Arrange
-            HashingDataViewModel viewModel = new(CreateValidEntity());
+            HashingDataViewModel viewModel = new(await CreateValidEntityAsync(), totpGenerator);
             List<string?> changedProperties = [];
             viewModel.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
 

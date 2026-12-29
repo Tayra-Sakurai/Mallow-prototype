@@ -18,19 +18,21 @@ using ZXing.Rendering;
 
 namespace Hane.ViewModels
 {
-    public partial class CodeViewModel(IQrGenerationService<PixelData> qrGenerationService) : ObservableObject
+    public partial class CodeViewModel(IQrGenerationService<PixelData> qrGenerationService, IKeyManagingService keyManagingService) : ObservableObject
     {
         private readonly IQrGenerationService<PixelData> qrGenerationService = qrGenerationService;
+        private readonly IKeyManagingService keyManagingService = keyManagingService;
 
         private HashingData data = new();
 
-        public void InitializeForExistingValue(HashingData data)
+        public async Task InitializeForExistingValueAsync(HashingData data)
         {
             this.data = data;
 
+            byte[] entropy = await keyManagingService.ReadSecretAsync();
             byte[] unencrypted = ProtectedData.Unprotect(
                 this.data.SecretKeyEncrypted,
-                Constants.Constants.AppEntropy,
+                entropy,
                 DataProtectionScope.CurrentUser);
 
             RawHashingData raw = new(unencrypted, this.data.Issuer, this.data.Algorithm, this.data.TotpLength, this.data.Name);

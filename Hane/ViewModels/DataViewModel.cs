@@ -20,12 +20,14 @@ namespace Hane.ViewModels
     public partial class DataViewModel : ObservableValidator
     {
         readonly IDbContextFactory<HaneContext> dbContextFactory;
+        readonly IHashingDataProtectionService hashingDataProtectionService;
 
         HashingData hashingData;
 
-        public DataViewModel(IDbContextFactory<HaneContext> dbContextFactory)
+        public DataViewModel(IDbContextFactory<HaneContext> dbContextFactory, IHashingDataProtectionService hashingDataProtectionService)
         {
             this.dbContextFactory = dbContextFactory;
+            this.hashingDataProtectionService = hashingDataProtectionService;
             hashingData = new();
 
             ErrorsChanged += DataViewModel_ErrorsChanged;
@@ -83,7 +85,7 @@ namespace Hane.ViewModels
         public partial string OtpUriString { get; set; } = string.Empty;
 
         [RelayCommand(CanExecute = nameof(CanParseUri))]
-        void ParseOtpUriString()
+        async Task ParseOtpUriStringAsync()
         {
             if (string.IsNullOrWhiteSpace(OtpUriString))
                 return;
@@ -91,12 +93,12 @@ namespace Hane.ViewModels
             Uri otpUri = new(OtpUriString);
             RawHashingData raw = OtpUriParser.ParseUri(otpUri);
 
-            InitializeFromRawData(raw);
+            await InitializeFromRawDataAsync(raw);
         }
 
-        public void InitializeFromRawData(RawHashingData raw)
+        public async Task InitializeFromRawDataAsync(RawHashingData raw)
         {
-            hashingData = RawHashingData.GenerateHashingData(raw);
+            hashingData = await hashingDataProtectionService.GenerateHashingDataAsync(raw);
 
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(Issuer));

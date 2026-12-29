@@ -3,6 +3,7 @@
 
 using Hane.Constants;
 using Hane.Services;
+using Mallow.Test.Fakes.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Security.Cryptography;
 using System.Text;
@@ -122,32 +123,56 @@ namespace Mallow.Test.Services
         }
 
         [TestMethod]
-        public void GenerateTotpWithProtectedKeyAt_ValidProtectedKey_MatchesPlaintextTotp()
+        public async Task GenerateTotpWithProtectedKeyAtAsync_ValidProtectedKey_MatchesPlaintextTotp()
         {
             // Arrange
+            FakeKeyManagingService keyManagingService = new();
+            TotpGenerator generator = new(keyManagingService);
             DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(1234567890L);
+            byte[] entropy = await keyManagingService.ReadSecretAsync();
             byte[] protectedKey = ProtectedData.Protect(
                 Sha1Secret,
-                Constants.AppEntropy,
+                entropy,
                 DataProtectionScope.CurrentUser);
 
             // Act
-            uint actual = TotpGenerator.GenerateTotpWithProtectedKeyAt(protectedKey, 8, AlgoName.SHA1, timestamp);
+            uint actual = await generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp);
 
             // Assert
             Assert.AreEqual(89005924u, actual);
         }
 
         [TestMethod]
-        public void GenerateTotpWithProtectedKeyAt_CorruptedProtectedKey_ThrowsCryptographicException()
+        public async Task GenerateTotpWithProtectedKeyAtAsync_CorruptedProtectedKey_ThrowsCryptographicException()
         {
             // Arrange
+            FakeKeyManagingService keyManagingService = new();
+            TotpGenerator generator = new(keyManagingService);
             byte[] corrupted = [1, 2, 3, 4, 5];
             DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(59L);
 
             // Act & Assert
-            Assert.ThrowsExactly<CryptographicException>(() =>
-                TotpGenerator.GenerateTotpWithProtectedKeyAt(corrupted, 6, AlgoName.SHA1, timestamp));
+            await Assert.ThrowsExactlyAsync<CryptographicException>(() =>
+                generator.GenerateTotpWithProtectedKeyAtAsync(corrupted, 6, AlgoName.SHA1, timestamp));
+        }
+
+        [TestMethod]
+        public async Task GenerateTotpWithProtectedKeyAtAsync_DifferentMasterKey_ThrowsCryptographicException()
+        {
+            // Arrange
+            FakeKeyManagingService writerKeyService = new();
+            FakeKeyManagingService readerKeyService = new();
+            TotpGenerator generator = new(readerKeyService);
+            byte[] entropy = await writerKeyService.ReadSecretAsync();
+            byte[] protectedKey = ProtectedData.Protect(
+                Sha1Secret,
+                entropy,
+                DataProtectionScope.CurrentUser);
+            DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(1234567890L);
+
+            // Act & Assert
+            await Assert.ThrowsExactlyAsync<CryptographicException>(() =>
+                generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp));
         }
 
         [TestMethod]

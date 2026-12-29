@@ -9,8 +9,10 @@ using System.Text;
 
 namespace Hane.Services
 {
-    public static class TotpGenerator
+    public class TotpGenerator(IKeyManagingService keyManagingService) : ITotpGeneratorService
     {
+        private readonly IKeyManagingService keyManagingService = keyManagingService;
+
         internal static uint GenerateTotpAt(byte[] key, int length, AlgoName algo, DateTimeOffset time)
         {
             long unixTime = time.ToUnixTimeSeconds() / 30L;
@@ -54,20 +56,21 @@ namespace Hane.Services
             return val % Constants.Constants.Pow10Numbers[length];
         }
 
-        internal static uint GenerateTotpWithProtectedKeyAt(byte[] protectedKey, int length, AlgoName algo, DateTimeOffset time)
+        internal async Task<uint> GenerateTotpWithProtectedKeyAtAsync(byte[] protectedKey, int length, AlgoName algo, DateTimeOffset time)
         {
+            byte[] entropy = await keyManagingService.ReadSecretAsync();
             byte[] decryptedKey = ProtectedData.Unprotect(
                 protectedKey,
-                Constants.Constants.AppEntropy,
+                entropy,
                 DataProtectionScope.CurrentUser);
 
             return GenerateTotpAt(decryptedKey, length, algo, time);
         }
 
-        public static uint GenerateTotpWithProtectedKey(byte[] protectedKey, int length, AlgoName algo)
+        public Task<uint> GenerateTotpWithProtectedKeyAsync(byte[] protectedKey, int length, AlgoName algo)
         {
             DateTimeOffset time = DateTimeOffset.UtcNow;
-            return GenerateTotpWithProtectedKeyAt(protectedKey, length, algo, time);
+            return GenerateTotpWithProtectedKeyAtAsync(protectedKey, length, algo, time);
         }
     }
 }

@@ -3,14 +3,17 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using Hane.Models;
+using Hane.Services;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace Hane.ViewModels
 {
-    public partial class HashingDataViewModel(HashingData entity) : ObservableObject
+    public partial class HashingDataViewModel(HashingData entity, ITotpGeneratorService totpGeneratorService) : ObservableObject
     {
+        private string totp = string.Empty;
+
         public HashingData Entity => entity;
 
         public string Name
@@ -29,9 +32,28 @@ namespace Hane.ViewModels
             }
         }
 
-        public string Totp =>
-            Entity.Totp
-                .ToString($"D{Entity.TotpLength}");
+        public string Totp => totp;
+
+        public async Task<string> ComputeTotpAsync()
+        {
+            uint code = await totpGeneratorService.GenerateTotpWithProtectedKeyAsync(
+                Entity.SecretKeyEncrypted,
+                Entity.TotpLength,
+                Entity.Algorithm);
+
+            return code.ToString($"D{Entity.TotpLength}");
+        }
+
+        public async Task RefreshTotpAsync()
+        {
+            ApplyTotp(await ComputeTotpAsync());
+        }
+
+        internal void ApplyTotp(string value)
+        {
+            totp = value;
+            OnPropertyChanged(nameof(Totp));
+        }
 
         public void NotifyTotpChanged()
         {

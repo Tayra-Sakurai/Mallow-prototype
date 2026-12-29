@@ -171,18 +171,38 @@ namespace Mallow
 
             await AwaitDialogClosing();
 
-            PickFileResult pickFileResult = await fileSavePicker.PickSaveFileAsync();
-            return pickFileResult;
+            try
+            {
+                PickFileResult pickFileResult = await fileSavePicker.PickSaveFileAsync();
+
+                return pickFileResult;
+            }
+            finally
+            {
+                if (contentDialog is not null)
+                    await contentDialog.ShowAsync();
+            }
         }
 
         private Task AwaitDialogClosing()
         {
             TaskCompletionSource tcs = new();
 
+            void OnContentDialogClosing(ContentDialog sender, ContentDialogClosingEventArgs e)
+            {
+                tcs.TrySetResult();
+                contentDialog = pendingDialogs.FirstOrDefault();
+                if (contentDialog != null)
+                {
+                    pendingDialogs.Remove(contentDialog);
+                    contentDialog.Closing += ContentDialog_Closing;
+                }
+            }
+
             if (contentDialog is not null)
             {
                 contentDialog.Closing -= ContentDialog_Closing;
-                contentDialog.Closing += (_, _) => tcs.TrySetResult();
+                contentDialog.Closing += OnContentDialogClosing;
             }
             else
                 tcs.TrySetResult();

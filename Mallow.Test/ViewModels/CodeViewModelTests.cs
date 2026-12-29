@@ -4,6 +4,7 @@
 using Hane.Constants;
 using Hane.Models;
 using Hane.ViewModels;
+using Mallow.Test.Fakes.Services;
 using Mallow.Test.Stubs.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
@@ -16,10 +17,11 @@ namespace Mallow.Test.ViewModels
     [TestClass]
     public sealed class CodeViewModelTests
     {
-        private static HashingData CreateProtectedEntity()
+        private static async Task<HashingData> CreateProtectedEntityAsync(FakeKeyManagingService keyManagingService)
         {
             byte[] key = Encoding.ASCII.GetBytes("12345678901234567890");
-            byte[] protectedKey = ProtectedData.Protect(key, Constants.AppEntropy, DataProtectionScope.CurrentUser);
+            byte[] entropy = await keyManagingService.ReadSecretAsync();
+            byte[] protectedKey = ProtectedData.Protect(key, entropy, DataProtectionScope.CurrentUser);
             return new HashingData
             {
                 Name = "alice@example.com",
@@ -35,9 +37,10 @@ namespace Mallow.Test.ViewModels
         {
             // Arrange
             StubQrGenerationService qrStub = new();
+            FakeKeyManagingService keyManagingService = new();
 
             // Act
-            CodeViewModel viewModel = new(qrStub);
+            CodeViewModel viewModel = new(qrStub, keyManagingService);
 
             // Assert
             Assert.IsNull(viewModel.PixelData);
@@ -46,20 +49,21 @@ namespace Mallow.Test.ViewModels
         }
 
         [UITestMethod]
-        public void InitializeForExistingValue_ValidEntity_GeneratesQrAndEnablesSaveCommand()
+        public async Task InitializeForExistingValueAsync_ValidEntity_GeneratesQrAndEnablesSaveCommand()
         {
             // Arrange
             PixelData expectedPixels = StubQrGenerationService.CreateDefaultPixelData();
             StubQrGenerationService qrStub = new(expectedPixels);
-            CodeViewModel viewModel = new(qrStub);
-            HashingData entity = CreateProtectedEntity();
+            FakeKeyManagingService keyManagingService = new();
+            CodeViewModel viewModel = new(qrStub, keyManagingService);
+            HashingData entity = await CreateProtectedEntityAsync(keyManagingService);
             List<string?> changedProperties = [];
             int canExecuteChangedCount = 0;
             viewModel.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
             viewModel.SaveImageCommand.CanExecuteChanged += (_, _) => canExecuteChangedCount++;
 
             // Act
-            viewModel.InitializeForExistingValue(entity);
+            await viewModel.InitializeForExistingValueAsync(entity);
 
             // Assert
             Assert.AreEqual(1, qrStub.CallCount);
@@ -72,11 +76,12 @@ namespace Mallow.Test.ViewModels
         }
 
         [UITestMethod]
-        public void InitializeForExistingValue_CorruptedProtectedKey_ThrowsCryptographicException()
+        public async Task InitializeForExistingValueAsync_CorruptedProtectedKey_ThrowsCryptographicException()
         {
             // Arrange
             StubQrGenerationService qrStub = new();
-            CodeViewModel viewModel = new(qrStub);
+            FakeKeyManagingService keyManagingService = new();
+            CodeViewModel viewModel = new(qrStub, keyManagingService);
             HashingData entity = new()
             {
                 Name = "alice@example.com",
@@ -87,7 +92,7 @@ namespace Mallow.Test.ViewModels
             };
 
             // Act & Assert
-            Assert.ThrowsExactly<CryptographicException>(() => viewModel.InitializeForExistingValue(entity));
+            await Assert.ThrowsExactlyAsync<CryptographicException>(() => viewModel.InitializeForExistingValueAsync(entity));
         }
     }
 }

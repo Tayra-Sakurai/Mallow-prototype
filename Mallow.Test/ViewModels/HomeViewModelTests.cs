@@ -6,6 +6,7 @@ using Hane.Constants;
 using Hane.Contexts;
 using Hane.Messages;
 using Hane.Models;
+using Hane.Services;
 using Hane.ViewModels;
 using Mallow.Test.Fakes.Contexts;
 using Mallow.Test.Fakes.Services;
@@ -23,6 +24,8 @@ namespace Mallow.Test.ViewModels
         private FakeSqliteHaneContextFactory contextFactory = null!;
         private StubDispatcherService dispatcherStub = null!;
         private FakeUriHandlingService uriHandlingFake = null!;
+        private FakeKeyManagingService keyManagingFake = null!;
+        private TotpGenerator totpGenerator = null!;
 
         [TestInitialize]
         public void TestInitialize()
@@ -30,6 +33,8 @@ namespace Mallow.Test.ViewModels
             contextFactory = new FakeSqliteHaneContextFactory();
             dispatcherStub = new StubDispatcherService();
             uriHandlingFake = new FakeUriHandlingService();
+            keyManagingFake = new FakeKeyManagingService();
+            totpGenerator = new TotpGenerator(keyManagingFake);
         }
 
         [TestCleanup]
@@ -42,13 +47,14 @@ namespace Mallow.Test.ViewModels
         private async Task<HashingData> SeedEntityAsync(string name = "alice@example.com", string issuer = "Example")
         {
             byte[] key = Encoding.ASCII.GetBytes("12345678901234567890");
+            byte[] entropy = await keyManagingFake.ReadSecretAsync();
             HashingData entity = new()
             {
                 Name = name,
                 Issuer = issuer,
                 Algorithm = AlgoName.SHA1,
                 TotpLength = 6,
-                SecretKeyEncrypted = ProtectedData.Protect(key, Constants.AppEntropy, DataProtectionScope.CurrentUser),
+                SecretKeyEncrypted = ProtectedData.Protect(key, entropy, DataProtectionScope.CurrentUser),
             };
 
             using HaneContext context = await contextFactory.CreateDbContextAsync();
@@ -63,7 +69,8 @@ namespace Mallow.Test.ViewModels
                 contextFactory,
                 dispatcherStub,
                 codeReaderStub ?? new StubCodeReaderService(new Uri("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP")),
-                uriHandlingFake);
+                uriHandlingFake,
+                totpGenerator);
         }
 
         [TestMethod]

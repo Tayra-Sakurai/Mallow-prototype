@@ -27,7 +27,13 @@ namespace Mallow
         public QrCodeDialog(HashingData data)
             : this()
         {
-            viewModel.InitializeForExistingValue(data);
+            async void OnLoaded(object sender, RoutedEventArgs e)
+            {
+                Loaded -= OnLoaded;
+                await viewModel.InitializeForExistingValueAsync(data);
+            }
+
+            Loaded += OnLoaded;
         }
     }
 }
