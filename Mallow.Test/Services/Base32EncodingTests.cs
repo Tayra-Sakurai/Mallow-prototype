@@ -10,7 +10,7 @@ namespace Mallow.Test.Services
     [TestClass]
     public sealed class Base32EncodingTests
     {
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("", "")]
         [DataRow("f", "MY======")]
         [DataRow("fo", "MZXQ====")]
@@ -30,7 +30,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(expected, actual);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("", "")]
         [DataRow("f", "MY")]
         [DataRow("fo", "MZXQ")]
@@ -50,7 +50,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(expected, actual);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("", "")]
         [DataRow("MY======", "f")]
         [DataRow("MZXQ====", "fo")]
@@ -108,7 +108,7 @@ namespace Mallow.Test.Services
             Assert.ThrowsExactly<ArgumentNullException>(() => Base32Encoding.Decode(input!));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("mzxw6===")]
         [DataRow("MZXW 6")]
         [DataRow("MZXW6\t")]

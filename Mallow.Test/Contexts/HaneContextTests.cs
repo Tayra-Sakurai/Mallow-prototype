@@ -96,7 +96,7 @@ namespace Mallow.Test.Contexts
             }
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(true, false, false, false)]
         [DataRow(false, true, false, false)]
         [DataRow(false, false, true, false)]

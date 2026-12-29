@@ -16,7 +16,7 @@ namespace Mallow.Test.Services
         private static readonly byte[] Sha256Secret = Encoding.ASCII.GetBytes("12345678901234567890123456789012");
         private static readonly byte[] Sha512Secret = Encoding.ASCII.GetBytes("1234567890123456789012345678901234567890123456789012345678901234");
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(59L, 94287082u)]
         [DataRow(1111111109L, 7081804u)]
         [DataRow(1111111111L, 14050471u)]
@@ -35,7 +35,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(expected, actual);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(59L, 46119246u)]
         [DataRow(1111111109L, 68084774u)]
         [DataRow(1111111111L, 67062674u)]
@@ -54,7 +54,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(expected, actual);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(59L, 90693936u)]
         [DataRow(1111111109L, 25091201u)]
         [DataRow(1111111111L, 99943326u)]
@@ -73,7 +73,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(expected, actual);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(6, 287082u)]
         [DataRow(8, 94287082u)]
         public void GenerateTotpAt_DifferentDigitLengths_ReturnsTruncatedCode(int digits, uint expected)
@@ -104,7 +104,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(first, second);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(29L, 30L)]
         [DataRow(59L, 60L)]
         public void GenerateTotpAt_AcrossTimeStepBoundary_ReturnsDifferentCode(long beforeBoundary, long atBoundary)
@@ -150,7 +150,7 @@ namespace Mallow.Test.Services
                 TotpGenerator.GenerateTotpWithProtectedKeyAt(corrupted, 6, AlgoName.SHA1, timestamp));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(AlgoName.NotSpecified)]
         [DataRow((AlgoName)99)]
         public void GenerateTotpAt_InvalidAlgorithm_ThrowsInvalidOperationException(AlgoName algo)
@@ -163,7 +163,7 @@ namespace Mallow.Test.Services
                 TotpGenerator.GenerateTotpAt(Sha1Secret, 6, algo, timestamp));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(-1)]
         [DataRow(10)]
         public void GenerateTotpAt_OutOfRangeDigitLength_ThrowsException(int invalidLength)

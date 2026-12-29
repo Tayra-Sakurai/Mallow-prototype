@@ -27,7 +27,7 @@ namespace Mallow.Test.Services
             Assert.AreEqual(pixelData.Width * pixelData.Height * 4, pixelData.Pixels.Length);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("")]
         [DataRow(null)]
         public void GenerateQrCode_NullOrEmptyText_ThrowsArgumentException(string? text)
