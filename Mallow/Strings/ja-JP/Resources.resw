@@ -138,6 +138,9 @@
   <data name="GifFile" xml:space="preserve">
     <value>GIFファイル</value>
   </data>
+  <data name="Issuer.Header" xml:space="preserve">
+    <value>発行元</value>
+  </data>
   <data name="JpegFile" xml:space="preserve">
     <value>JPEGファイル</value>
   </data>
