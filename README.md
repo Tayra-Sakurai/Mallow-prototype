@@ -4,7 +4,8 @@ Welcome to Mallow!
 
 Mallow is an OATH-TOTP authenticator desktop application built with C#, .NET 11, WinUI 3, and the Windows App SDK.
 
-> **Current Status:** `v1.0.0-beta.4` (pre-release prototype). The UI is currently localized in Japanese (`ja-JP`).
+> [!IMPORTANT]
+> `v1.0.0-beta.4` (pre-release prototype). The UI is currently localized in Japanese (`ja-JP`).
 
 ## Table of Contents
 
