@@ -12,7 +12,7 @@ namespace Hane.ViewModels
 {
     public partial class HashingDataViewModel(HashingData entity, ITotpGeneratorService totpGeneratorService) : ObservableObject
     {
-        private string totp = string.Empty;
+        private long? unixCounter;
 
         public HashingData Entity => entity;
 
@@ -32,27 +32,75 @@ namespace Hane.ViewModels
             }
         }
 
-        public string Totp => totp;
+        [ObservableProperty]
+        public partial string Totp { get; set; } = string.Empty;
+
+        [ObservableProperty]
+        public partial double RemainingSeconds { get; set; }
+
+        public double Period => Entity.Period;
 
         public async Task<string> ComputeTotpAsync()
         {
             uint code = await totpGeneratorService.GenerateTotpWithProtectedKeyAsync(
                 Entity.SecretKeyEncrypted,
                 Entity.TotpLength,
-                Entity.Algorithm);
+                Entity.Algorithm,
+                Entity.Period);
 
             return code.ToString($"D{Entity.TotpLength}");
         }
 
-        public async Task RefreshTotpAsync()
+        public Task RefreshTotpAsync()
         {
-            ApplyTotp(await ComputeTotpAsync());
+            return RefreshTotpAtAsync(DateTimeOffset.UtcNow);
+        }
+
+        internal async Task RefreshTotpAtAsync(DateTimeOffset utcNow)
+        {
+            (long counter, double remainingSeconds) = CalculateTimeState(utcNow, Entity.Period);
+            string totp = await ComputeTotpAsync();
+            unixCounter = counter;
+            RemainingSeconds = remainingSeconds;
+            ApplyTotp(totp);
+        }
+
+        internal bool TryAdvanceTimeStep(DateTimeOffset utcNow, out double remainingSeconds)
+        {
+            (long counter, remainingSeconds) = CalculateTimeState(utcNow, Entity.Period);
+            if (unixCounter == counter)
+            {
+                return false;
+            }
+
+            unixCounter = counter;
+            return true;
+        }
+
+        private static (long Counter, double RemainingSeconds) CalculateTimeState(DateTimeOffset utcNow, int period)
+        {
+            if (period <= 0)
+            {
+                throw new InvalidOperationException("Period must be a positive integer.");
+            }
+
+            long periodMs = period * 1000L;
+            long elapsedMs = utcNow.ToUnixTimeMilliseconds() % periodMs;
+            double remainingSeconds = period - (elapsedMs / 1000d);
+            long counter = utcNow.ToUnixTimeSeconds() / period;
+
+            return (counter, remainingSeconds);
         }
 
         internal void ApplyTotp(string value)
         {
-            totp = value;
-            OnPropertyChanged(nameof(Totp));
+            if (Totp == value)
+            {
+                OnPropertyChanged(nameof(Totp));
+                return;
+            }
+
+            Totp = value;
         }
 
         public void NotifyTotpChanged()

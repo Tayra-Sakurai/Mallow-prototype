@@ -7,7 +7,7 @@ namespace Hane.Services
 {
     public interface ITotpGeneratorService
     {
-        Task<uint> GenerateTotpWithProtectedKeyAsync(byte[] protectedKey, int length, AlgoName algo);
+        Task<uint> GenerateTotpWithProtectedKeyAsync(byte[] protectedKey, int length, AlgoName algo, int period);
     }
 }
 

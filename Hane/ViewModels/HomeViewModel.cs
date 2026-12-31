@@ -26,7 +26,6 @@ namespace Hane.ViewModels
         private readonly IUriHandlingService uriHandlingService;
         private readonly ITotpGeneratorService totpGeneratorService;
         private readonly CancellationTokenSource cts;
-        private long unixCounter;
 
         public HomeViewModel(
             IDbContextFactory<HaneContext> dbContextFactory,
@@ -44,8 +43,6 @@ namespace Hane.ViewModels
 
             this.uriHandlingService.ProtocolActivated += UriHandlingService_ProtocolActivated;
 
-            unixCounter = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30L;
-
             cts = new();
             _ = RunLoopAsync(cts.Token);
         }
@@ -57,22 +54,23 @@ namespace Hane.ViewModels
 
         internal async Task UpdateTimeDisplayAsync(DateTimeOffset utcNow)
         {
-            long newUnixCounter = utcNow.ToUnixTimeSeconds() / 30L;
-
-            TimeElapsed = utcNow.ToUnixTimeMilliseconds() % 30000L / 1000d;
             TimeText = utcNow.ToLocalTime().ToString("G");
-
-            if (unixCounter == newUnixCounter)
-            {
-                return;
-            }
-
-            unixCounter = newUnixCounter;
 
             foreach (HashingDataViewModel hashingDataViewModel in HashingData)
             {
+                bool stepChanged = hashingDataViewModel.TryAdvanceTimeStep(utcNow, out double remainingSeconds);
+                if (!stepChanged)
+                {
+                    await dispatcherService.EnqueneAsync(() => hashingDataViewModel.RemainingSeconds = remainingSeconds);
+                    continue;
+                }
+
                 string totp = await hashingDataViewModel.ComputeTotpAsync();
-                await dispatcherService.EnqueneAsync(() => hashingDataViewModel.ApplyTotp(totp));
+                await dispatcherService.EnqueneAsync(() =>
+                {
+                    hashingDataViewModel.RemainingSeconds = remainingSeconds;
+                    hashingDataViewModel.ApplyTotp(totp);
+                });
             }
         }
 
@@ -102,9 +100,6 @@ namespace Hane.ViewModels
         [NotifyCanExecuteChangedFor(nameof(CopyToClipboardCommand))]
         [NotifyCanExecuteChangedFor(nameof(RequestImageCommand))]
         public partial HashingDataViewModel? SelectedData { get; set; }
-
-        [ObservableProperty]
-        public partial double TimeElapsed { get; set; }
 
         [ObservableProperty]
         public partial string TimeText { get; set; } = string.Empty;

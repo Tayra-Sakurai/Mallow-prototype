@@ -53,7 +53,8 @@ namespace Hane.Services
                 data.Issuer,
                 data.Algorithm,
                 data.TotpLength,
-                $"{data.IssuerFromLabel}:{data.Name}");
+                $"{data.IssuerFromLabel}:{data.Name}",
+                data.Period);
         }
     }
 }

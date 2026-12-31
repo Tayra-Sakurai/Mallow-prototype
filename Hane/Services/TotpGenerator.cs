@@ -13,9 +13,9 @@ namespace Hane.Services
     {
         private readonly IKeyManagingService keyManagingService = keyManagingService;
 
-        internal static uint GenerateTotpAt(byte[] key, int length, AlgoName algo, DateTimeOffset time)
+        internal static uint GenerateTotpAt(byte[] key, int length, AlgoName algo, DateTimeOffset time, int period)
         {
-            long unixTime = time.ToUnixTimeSeconds() / 30L;
+            long unixTime = time.ToUnixTimeSeconds() / period;
             byte[] tBytes = BitConverter.GetBytes(unixTime);
 
             if (BitConverter.IsLittleEndian)
@@ -32,10 +32,10 @@ namespace Hane.Services
             return Truncate(bytes, length);
         }
 
-        public static uint GenerateTotp(byte[] key, int length, AlgoName algo)
+        public static uint GenerateTotp(byte[] key, int length, AlgoName algo, int period)
         {
             DateTimeOffset time = DateTimeOffset.UtcNow;
-            return GenerateTotpAt(key, length, algo, time);
+            return GenerateTotpAt(key, length, algo, time, period);
         }
 
         private static uint Truncate(byte[] mac, int length)
@@ -56,7 +56,7 @@ namespace Hane.Services
             return val % Constants.Constants.Pow10Numbers[length];
         }
 
-        internal async Task<uint> GenerateTotpWithProtectedKeyAtAsync(byte[] protectedKey, int length, AlgoName algo, DateTimeOffset time)
+        internal async Task<uint> GenerateTotpWithProtectedKeyAtAsync(byte[] protectedKey, int length, AlgoName algo, DateTimeOffset time, int period)
         {
             byte[] entropy = await keyManagingService.ReadSecretAsync();
             byte[] decryptedKey = ProtectedData.Unprotect(
@@ -64,13 +64,13 @@ namespace Hane.Services
                 entropy,
                 DataProtectionScope.CurrentUser);
 
-            return GenerateTotpAt(decryptedKey, length, algo, time);
+            return GenerateTotpAt(decryptedKey, length, algo, time, period);
         }
 
-        public Task<uint> GenerateTotpWithProtectedKeyAsync(byte[] protectedKey, int length, AlgoName algo)
+        public Task<uint> GenerateTotpWithProtectedKeyAsync(byte[] protectedKey, int length, AlgoName algo, int period)
         {
             DateTimeOffset time = DateTimeOffset.UtcNow;
-            return GenerateTotpWithProtectedKeyAtAsync(protectedKey, length, algo, time);
+            return GenerateTotpWithProtectedKeyAtAsync(protectedKey, length, algo, time, period);
         }
     }
 }

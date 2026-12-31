@@ -30,7 +30,7 @@ namespace Mallow.Test.Services
             DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
 
             // Act
-            uint actual = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, timestamp);
+            uint actual = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, timestamp, 30);
 
             // Assert
             Assert.AreEqual(expected, actual);
@@ -49,7 +49,7 @@ namespace Mallow.Test.Services
             DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
 
             // Act
-            uint actual = TotpGenerator.GenerateTotpAt(Sha256Secret, 8, AlgoName.SHA256, timestamp);
+            uint actual = TotpGenerator.GenerateTotpAt(Sha256Secret, 8, AlgoName.SHA256, timestamp, 30);
 
             // Assert
             Assert.AreEqual(expected, actual);
@@ -68,7 +68,7 @@ namespace Mallow.Test.Services
             DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
 
             // Act
-            uint actual = TotpGenerator.GenerateTotpAt(Sha512Secret, 8, AlgoName.SHA512, timestamp);
+            uint actual = TotpGenerator.GenerateTotpAt(Sha512Secret, 8, AlgoName.SHA512, timestamp, 30);
 
             // Assert
             Assert.AreEqual(expected, actual);
@@ -83,7 +83,7 @@ namespace Mallow.Test.Services
             DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(59L);
 
             // Act
-            uint actual = TotpGenerator.GenerateTotpAt(Sha1Secret, digits, AlgoName.SHA1, timestamp);
+            uint actual = TotpGenerator.GenerateTotpAt(Sha1Secret, digits, AlgoName.SHA1, timestamp, 30);
 
             // Assert
             Assert.AreEqual(expected, actual);
@@ -98,8 +98,8 @@ namespace Mallow.Test.Services
             DateTimeOffset endOfStep = DateTimeOffset.FromUnixTimeSeconds(29L);
 
             // Act
-            uint first = TotpGenerator.GenerateTotpAt(Sha1Secret, 6, AlgoName.SHA1, startOfStep);
-            uint second = TotpGenerator.GenerateTotpAt(Sha1Secret, 6, AlgoName.SHA1, endOfStep);
+            uint first = TotpGenerator.GenerateTotpAt(Sha1Secret, 6, AlgoName.SHA1, startOfStep, 30);
+            uint second = TotpGenerator.GenerateTotpAt(Sha1Secret, 6, AlgoName.SHA1, endOfStep, 30);
 
             // Assert
             Assert.AreEqual(first, second);
@@ -115,8 +115,8 @@ namespace Mallow.Test.Services
             DateTimeOffset after = DateTimeOffset.FromUnixTimeSeconds(atBoundary);
 
             // Act
-            uint beforeCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, before);
-            uint afterCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, after);
+            uint beforeCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, before, 30);
+            uint afterCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, after, 30);
 
             // Assert
             Assert.AreNotEqual(beforeCode, afterCode);
@@ -136,7 +136,7 @@ namespace Mallow.Test.Services
                 DataProtectionScope.CurrentUser);
 
             // Act
-            uint actual = await generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp);
+            uint actual = await generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp, 30);
 
             // Assert
             Assert.AreEqual(89005924u, actual);
@@ -153,7 +153,7 @@ namespace Mallow.Test.Services
 
             // Act & Assert
             await Assert.ThrowsExactlyAsync<CryptographicException>(() =>
-                generator.GenerateTotpWithProtectedKeyAtAsync(corrupted, 6, AlgoName.SHA1, timestamp));
+                generator.GenerateTotpWithProtectedKeyAtAsync(corrupted, 6, AlgoName.SHA1, timestamp, 30));
         }
 
         [TestMethod]
@@ -172,7 +172,7 @@ namespace Mallow.Test.Services
 
             // Act & Assert
             await Assert.ThrowsExactlyAsync<CryptographicException>(() =>
-                generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp));
+                generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp, 30));
         }
 
         [TestMethod]
@@ -185,7 +185,7 @@ namespace Mallow.Test.Services
 
             // Act & Assert
             Assert.ThrowsExactly<InvalidOperationException>(() =>
-                TotpGenerator.GenerateTotpAt(Sha1Secret, 6, algo, timestamp));
+                TotpGenerator.GenerateTotpAt(Sha1Secret, 6, algo, timestamp, 30));
         }
 
         [TestMethod]
@@ -198,7 +198,61 @@ namespace Mallow.Test.Services
 
             // Act & Assert
             Assert.ThrowsExactly<IndexOutOfRangeException>(() =>
-                TotpGenerator.GenerateTotpAt(Sha1Secret, invalidLength, AlgoName.SHA1, timestamp));
+                TotpGenerator.GenerateTotpAt(Sha1Secret, invalidLength, AlgoName.SHA1, timestamp, 30));
+        }
+
+        [TestMethod]
+        [DataRow(15, 15L, 94287082u)]
+        [DataRow(60, 60L, 94287082u)]
+        [DataRow(60, 119L, 94287082u)]
+        public void GenerateTotpAt_CustomPeriodMatchingRfc6238Counter_ReturnsExpectedCode(int period, long unixSeconds, uint expected)
+        {
+            // Arrange
+            DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
+
+            // Act
+            uint actual = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, timestamp, period);
+
+            // Assert
+            Assert.AreEqual(expected, actual);
+        }
+
+        [TestMethod]
+        public void GenerateTotpAt_CustomPeriodWithinAndAcrossBoundary_ChangesOnlyOnBoundary()
+        {
+            // Arrange
+            DateTimeOffset startOfStep = DateTimeOffset.FromUnixTimeSeconds(0L);
+            DateTimeOffset endOfStep = DateTimeOffset.FromUnixTimeSeconds(59L);
+            DateTimeOffset nextStep = DateTimeOffset.FromUnixTimeSeconds(60L);
+
+            // Act
+            uint startCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, startOfStep, 60);
+            uint endCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, endOfStep, 60);
+            uint nextCode = TotpGenerator.GenerateTotpAt(Sha1Secret, 8, AlgoName.SHA1, nextStep, 60);
+
+            // Assert
+            Assert.AreEqual(startCode, endCode);
+            Assert.AreNotEqual(endCode, nextCode);
+        }
+
+        [TestMethod]
+        public async Task GenerateTotpWithProtectedKeyAtAsync_CustomPeriod_MatchesPlaintextTotp()
+        {
+            // Arrange
+            FakeKeyManagingService keyManagingService = new();
+            TotpGenerator generator = new(keyManagingService);
+            DateTimeOffset timestamp = DateTimeOffset.FromUnixTimeSeconds(60L);
+            byte[] entropy = await keyManagingService.ReadSecretAsync();
+            byte[] protectedKey = ProtectedData.Protect(
+                Sha1Secret,
+                entropy,
+                DataProtectionScope.CurrentUser);
+
+            // Act
+            uint actual = await generator.GenerateTotpWithProtectedKeyAtAsync(protectedKey, 8, AlgoName.SHA1, timestamp, 60);
+
+            // Assert
+            Assert.AreEqual(94287082u, actual);
         }
     }
 }

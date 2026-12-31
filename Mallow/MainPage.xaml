@@ -16,24 +16,42 @@
                 <Border
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     Padding="12">
-                    <StackPanel Spacing="12">
+                    <Grid RowSpacing="12" ColumnSpacing="12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <TextBlock
-                            HorizontalAlignment="Left"
                             Style="{ThemeResource SubtitleTextBlockStyle}"
-                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Grid.ColumnSpan="2"
                             Text="{x:Bind Totp, Mode=OneWay}" />
-                        <StackPanel
-                            HorizontalAlignment="Left"
-                            Orientation="Horizontal"
-                            Spacing="4">
-                            <TextBlock
-                                Style="{ThemeResource CaptionTextBlockStyle}"
-                                Text="{x:Bind Name}" />
-                            <TextBlock
-                                Style="{ThemeResource CaptionTextBlockStyle}"
-                                Text="{x:Bind Issuer}" />
-                        </StackPanel>
-                    </StackPanel>
+                        <ProgressRing
+                            Grid.RowSpan="2"
+                            Grid.Column="2"
+                            Height="Auto"
+                            Width="Auto"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Stretch"
+                            Maximum="{x:Bind Period}"
+                            Value="{x:Bind RemainingSeconds}"
+                            Minimum="0" />
+                        <TextBlock
+                            Grid.Column="0"
+                            Grid.Row="1"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Issuer}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalTextAlignment="Left" />
+                    </Grid>
                 </Border>
             </DataTemplate>
         </Grid.Resources>
@@ -47,35 +65,21 @@
 
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
         <TextBlock
-            Grid.ColumnSpan="2"
             Style="{ThemeResource TitleTextBlockStyle}"
             x:Uid="MainTitle" />
 
         <TextBlock
-            Style="{ThemeResource CaptionTextBlockStyle}"
+            Style="{ThemeResource BodyTextBlockStyle}"
             Grid.Row="1"
             HorizontalAlignment="Stretch"
             HorizontalTextAlignment="Right"
             VerticalAlignment="Center"
             Text="{x:Bind viewModel.TimeText, Mode=OneWay}" />
 
-        <ProgressRing
-            Grid.Row="1"
-            Grid.Column="1"
-            IsIndeterminate="False"
-            Background="{ThemeResource ProgressBarBackgroundThemeBrush}"
-            Width="30"
-            Height="30"
-            Value="{x:Bind viewModel.TimeElapsed, Mode=OneWay}"
-            Minimum="0"
-            Maximum="30" />
-
         <ListView
-            Grid.ColumnSpan="2"
             Grid.Row="2"
             ItemsSource="{x:Bind viewModel.HashingData}"
             SelectedItem="{x:Bind viewModel.SelectedData, Mode=TwoWay}"
@@ -88,7 +92,6 @@
         </ListView>
 
         <CommandBar
-            Grid.ColumnSpan="2"
             Grid.Row="3">
             <AppBarButton
                 x:Uid="SyncBtn"

@@ -14,7 +14,7 @@ partial class HaneContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229025707_ClearDatabase";
+    public override string LastMigrationId => "20261231011145_ExpandPeriodAcceptance";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,6 +41,11 @@ partial class HaneContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("TEXT");
+
+                b.Property<int>("Period")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(30);
 
                 b.Property<byte[]>("SecretKeyEncrypted")
                     .IsRequired()

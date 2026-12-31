@@ -17,5 +17,6 @@ namespace Hane.Models
         public string IssuerFromLabel { get; set; } = string.Empty;
         public AlgoName Algorithm { get; set; } = AlgoName.SHA1;
         public int TotpLength { get; set; } = 6;
+        public int Period { get; set; } = 30;
     }
 }

@@ -166,6 +166,7 @@ namespace Hane.Services
                 };
 
             int digits = DefaultDigits;
+            int period = DefaultPeriod;
             if (digitsParam is not null)
             {
                 if ((digitsParam.Length != 1) || (digitsParam[0] < '6') || (digitsParam[0] > '8'))
@@ -188,16 +189,15 @@ namespace Hane.Services
 
             if (periodParam is not null)
             {
-                if (!IsAsciiDigits(periodParam) || !ulong.TryParse(periodParam, NumberStyles.None, CultureInfo.InvariantCulture, out ulong period) || (period == 0))
+                if (!IsAsciiDigits(periodParam) || !int.TryParse(periodParam, NumberStyles.None, CultureInfo.InvariantCulture, out int p) || (p == 0))
                 {
                     throw new FormatException($"Invalid period value '{periodParam}'. Expected a positive integer.");
                 }
 
-                if (period != 30)
-                    throw new NotSupportedException($"Currently, the period of {period} seconds is not supported.");
+                period = p;
             }
 
-            return new RawHashingData(secretKey, issuerParam, algoName, digits, label);
+            return new RawHashingData(secretKey, issuerParam, algoName, digits, label, period);
         }
 
         /// <summary>
@@ -241,7 +241,7 @@ namespace Hane.Services
             string escapedLabel = Uri.EscapeDataString(data.Label);
 
             StringBuilder uriBuilder = new StringBuilder();
-            uriBuilder.Append($"{Scheme}://{TotpType}/{escapedLabel}?secret={encodedSecret}&algorithm={algorithm}&digits={data.Digits}&period={DefaultPeriod}");
+            uriBuilder.Append($"{Scheme}://{TotpType}/{escapedLabel}?secret={encodedSecret}&algorithm={algorithm}&digits={data.Digits}&period={data.Period}");
 
             if (!string.IsNullOrEmpty(data.Issuer))
             {

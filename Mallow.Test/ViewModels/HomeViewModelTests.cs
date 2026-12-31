@@ -44,7 +44,7 @@ namespace Mallow.Test.ViewModels
             contextFactory.Dispose();
         }
 
-        private async Task<HashingData> SeedEntityAsync(string name = "alice@example.com", string issuer = "Example")
+        private async Task<HashingData> SeedEntityAsync(string name = "alice@example.com", string issuer = "Example", int period = 30)
         {
             byte[] key = Encoding.ASCII.GetBytes("12345678901234567890");
             byte[] entropy = await keyManagingFake.ReadSecretAsync();
@@ -54,6 +54,7 @@ namespace Mallow.Test.ViewModels
                 Issuer = issuer,
                 Algorithm = AlgoName.SHA1,
                 TotpLength = 6,
+                Period = period,
                 SecretKeyEncrypted = ProtectedData.Protect(key, entropy, DataProtectionScope.CurrentUser),
             };
 
@@ -88,6 +89,9 @@ namespace Mallow.Test.ViewModels
             Assert.HasCount(2, viewModel.HashingData);
             Assert.AreEqual("alice@example.com", viewModel.HashingData[0].Name);
             Assert.AreEqual("bob@example.com", viewModel.HashingData[1].Name);
+            Assert.AreEqual(30d, viewModel.HashingData[0].Period);
+            Assert.IsGreaterThan(0d, viewModel.HashingData[0].RemainingSeconds);
+            Assert.IsLessThanOrEqualTo(30d, viewModel.HashingData[0].RemainingSeconds);
         }
 
         [TestMethod]
@@ -163,7 +167,7 @@ namespace Mallow.Test.ViewModels
         public async Task AddFromFileCommand_ValidQrFile_ReadsUriAndSendsItemAddingMessage()
         {
             // Arrange
-            Uri expectedUri = new("otpauth://totp/Acme:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Acme");
+            Uri expectedUri = new("otpauth://totp/Acme:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Acme&period=60");
             StubCodeReaderService codeReaderStub = new(expectedUri);
             using HomeViewModel viewModel = CreateViewModel(codeReaderStub);
             RawHashingData? addedRaw = null;
@@ -179,6 +183,7 @@ namespace Mallow.Test.ViewModels
             Assert.IsNotNull(addedRaw);
             Assert.AreEqual("Acme", addedRaw.Issuer);
             Assert.AreEqual("Acme:alice@example.com", addedRaw.Label);
+            Assert.AreEqual(60, addedRaw.Period);
         }
 
         [TestMethod]
@@ -200,14 +205,17 @@ namespace Mallow.Test.ViewModels
         }
 
         [TestMethod]
-        public async Task UpdateTimeDisplayAsync_WithinAndAcrossStepBoundary_UpdatesElapsedAndNotifiesOncePerRollover()
+        public async Task UpdateTimeDisplayAsync_WithinAndAcrossStepBoundary_UpdatesRemainingSecondsAndNotifiesOncePerRollover()
         {
             // Arrange
-            await SeedEntityAsync();
+            await SeedEntityAsync(period: 30);
             using HomeViewModel viewModel = CreateViewModel();
             await viewModel.LoadAsync();
             DateTimeOffset now = DateTimeOffset.UtcNow;
             long currentStepStart = (now.ToUnixTimeSeconds() / 30L) * 30L;
+            DateTimeOffset stepStartTick = DateTimeOffset.FromUnixTimeSeconds(currentStepStart);
+            await viewModel.HashingData[0].RefreshTotpAtAsync(stepStartTick);
+
             DateTimeOffset sameStepTick = DateTimeOffset.FromUnixTimeSeconds(currentStepStart + 15L);
             DateTimeOffset nextStepTick = DateTimeOffset.FromUnixTimeSeconds(currentStepStart + 30L);
             DateTimeOffset nextStepSecondTick = DateTimeOffset.FromUnixTimeSeconds(currentStepStart + 31L);
@@ -225,7 +233,7 @@ namespace Mallow.Test.ViewModels
             await viewModel.UpdateTimeDisplayAsync(sameStepTick);
 
             // Assert - no rollover notification yet
-            Assert.AreEqual(15d, viewModel.TimeElapsed, 0.001);
+            Assert.AreEqual(15d, viewModel.HashingData[0].RemainingSeconds, 0.001);
             Assert.AreEqual(sameStepTick.ToLocalTime().ToString("G"), viewModel.TimeText);
             Assert.AreEqual(0, totpChangedCount);
 
@@ -233,15 +241,80 @@ namespace Mallow.Test.ViewModels
             await viewModel.UpdateTimeDisplayAsync(nextStepTick);
 
             // Assert - notified once on rollover
-            Assert.AreEqual(0d, viewModel.TimeElapsed, 0.001);
+            Assert.AreEqual(30d, viewModel.HashingData[0].RemainingSeconds, 0.001);
             Assert.AreEqual(1, totpChangedCount);
 
             // Act - second tick in the same new 30s step
             await viewModel.UpdateTimeDisplayAsync(nextStepSecondTick);
 
             // Assert - must NOT re-notify within the same step
-            Assert.AreEqual(1d, viewModel.TimeElapsed, 0.001);
+            Assert.AreEqual(29d, viewModel.HashingData[0].RemainingSeconds, 0.001);
             Assert.AreEqual(1, totpChangedCount);
+        }
+
+        [TestMethod]
+        public async Task UpdateTimeDisplayAsync_MultipleItemsWithDifferentPeriods_TracksRolloversIndependently()
+        {
+            // Arrange
+            await SeedEntityAsync("thirty@example.com", "Acme", period: 30);
+            await SeedEntityAsync("sixty@example.com", "Contoso", period: 60);
+            using HomeViewModel viewModel = CreateViewModel();
+            await viewModel.LoadAsync();
+
+            HashingDataViewModel item30 = viewModel.HashingData[0];
+            HashingDataViewModel item60 = viewModel.HashingData[1];
+            DateTimeOffset baseTick = DateTimeOffset.FromUnixTimeSeconds(120L);
+            await item30.RefreshTotpAtAsync(baseTick);
+            await item60.RefreshTotpAtAsync(baseTick);
+
+            int item30ChangedCount = 0;
+            int item60ChangedCount = 0;
+            item30.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(HashingDataViewModel.Totp))
+                    item30ChangedCount++;
+            };
+            item60.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(HashingDataViewModel.Totp))
+                    item60ChangedCount++;
+            };
+
+            // Act - at +15s: neither rolls over
+            await viewModel.UpdateTimeDisplayAsync(baseTick.AddSeconds(15));
+
+            // Assert
+            Assert.AreEqual(15d, item30.RemainingSeconds, 0.001);
+            Assert.AreEqual(45d, item60.RemainingSeconds, 0.001);
+            Assert.AreEqual(0, item30ChangedCount);
+            Assert.AreEqual(0, item60ChangedCount);
+
+            // Act - at +30s: only the 30s item rolls over
+            await viewModel.UpdateTimeDisplayAsync(baseTick.AddSeconds(30));
+
+            // Assert
+            Assert.AreEqual(30d, item30.RemainingSeconds, 0.001);
+            Assert.AreEqual(30d, item60.RemainingSeconds, 0.001);
+            Assert.AreEqual(1, item30ChangedCount);
+            Assert.AreEqual(0, item60ChangedCount);
+
+            // Act - at +45s: neither rolls over
+            await viewModel.UpdateTimeDisplayAsync(baseTick.AddSeconds(45));
+
+            // Assert
+            Assert.AreEqual(15d, item30.RemainingSeconds, 0.001);
+            Assert.AreEqual(15d, item60.RemainingSeconds, 0.001);
+            Assert.AreEqual(1, item30ChangedCount);
+            Assert.AreEqual(0, item60ChangedCount);
+
+            // Act - at +60s: both roll over
+            await viewModel.UpdateTimeDisplayAsync(baseTick.AddSeconds(60));
+
+            // Assert
+            Assert.AreEqual(30d, item30.RemainingSeconds, 0.001);
+            Assert.AreEqual(60d, item60.RemainingSeconds, 0.001);
+            Assert.AreEqual(2, item30ChangedCount);
+            Assert.AreEqual(1, item60ChangedCount);
         }
 
         [TestMethod]

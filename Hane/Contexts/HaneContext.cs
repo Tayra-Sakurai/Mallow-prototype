@@ -12,5 +12,12 @@ namespace Hane.Contexts
     public partial class HaneContext(DbContextOptions<HaneContext> options) : DbContext(options)
     {
         public DbSet<HashingData> Hashings { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<HashingData>()
+                .Property(hd => hd.Period)
+                .HasDefaultValue(30);
+        }
     }
 }
