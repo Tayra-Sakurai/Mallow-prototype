@@ -35,7 +35,7 @@ namespace Hane.ViewModels
                 entropy,
                 DataProtectionScope.CurrentUser);
 
-            RawHashingData raw = new(unencrypted, this.data.Issuer, this.data.Algorithm, this.data.TotpLength, this.data.Name);
+            RawHashingData raw = new(unencrypted, this.data.Issuer, this.data.Algorithm, this.data.TotpLength, this.data.Name, this.data.Period);
 
             Uri dataUri = OtpUriParser.GenerateUri(raw);
             string uriString = dataUri.AbsoluteUri;
