@@ -28,17 +28,17 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock
                             Style="{ThemeResource SubtitleTextBlockStyle}"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                             Grid.ColumnSpan="2"
                             Text="{x:Bind Totp, Mode=OneWay}" />
                         <ProgressRing
                             Grid.RowSpan="2"
                             Grid.Column="2"
-                            Height="Auto"
-                            Width="Auto"
+                            IsIndeterminate="False"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Stretch"
                             Maximum="{x:Bind Period}"
-                            Value="{x:Bind RemainingSeconds}"
+                            Value="{x:Bind RemainingSeconds, Mode=OneWay}"
                             Minimum="0" />
                         <TextBlock
                             Grid.Column="0"
@@ -48,6 +48,7 @@
                         <TextBlock
                             Grid.Row="1"
                             Grid.Column="1"
+                            Text="{x:Bind Name}"
                             Style="{ThemeResource CaptionTextBlockStyle}"
                             HorizontalAlignment="Stretch"
                             HorizontalTextAlignment="Left" />

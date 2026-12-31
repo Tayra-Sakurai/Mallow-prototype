@@ -27,6 +27,7 @@ namespace Hane.Services
                     Issuer = data.Issuer,
                     IssuerFromLabel = labelComponents[0],
                     TotpLength = data.Digits,
+                    Period = data.Period,
                 };
 
             return new()
@@ -37,6 +38,7 @@ namespace Hane.Services
                 Issuer = data.Issuer,
                 IssuerFromLabel = labelComponents[0],
                 TotpLength = data.Digits,
+                Period = data.Period,
             };
         }
 
