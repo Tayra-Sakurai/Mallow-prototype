@@ -66,6 +66,8 @@ namespace Mallow
             Window.Activate();
 
             HandleActivated(activationArguments);
+
+            Window.AppWindow.MoveInZOrderAtTop();
         }
 
         private static async Task InitializeMasterKeyAsync(IKeyManagingService keyManagingService)
